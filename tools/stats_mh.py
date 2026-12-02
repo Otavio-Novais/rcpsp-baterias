@@ -25,7 +25,7 @@ def load_ref():
     ref = {}
     for f in ("reference_j30.csv", "reference_j60.csv"):
         for r in csv.DictReader(open(ROOT / "results" / f)):
-            ref[r["instance"]] = int(r["ub"])
+            ref[r["instance"]] = (int(r["ub"]), int(r["lb_cpm"]))
     return ref
 
 
@@ -35,7 +35,9 @@ def load(d: Path, ref):
         for r in csv.DictReader(open(d / f"Stats_{m}.csv")):
             name = r["instance"].split("/")[-1]
             c = int(r["cmax"])
-            runs[(name, m)].append({"rpd": 100 * (c - ref[name]) / ref[name], "sched": int(r["schedules"]),
+            ub, cpm = ref[name]
+            runs[(name, m)].append({"rpd": 100 * (c - ub) / ub, "cpm": 100 * (c - cpm) / cpm,
+                                    "sched": int(r["schedules"]),
                                     "tt": float(r["time_total"]), "ttb": float(r["time_to_best"])})
     return runs
 
@@ -52,7 +54,10 @@ def holm(ps):
 def block(R, insts, title):
     L = [f"### {title}", "", "| Conjunto | " + " | ".join(f"{m} RPD médio / no ótimo" for m in METHODS) + " | Friedman p |",
          "|---|" + "---:|" * len(METHODS) + "---:|"]
+    present = [f for f in ("J30", "J60") if any(i.startswith(f) for i in insts)]
     for sub, flt in (("J30", "J30"), ("J60", "J60"), ("Todas", "")):
+        if (flt and flt not in present) or (not flt and len(present) < 2):
+            continue  # conjunto ausente, ou "Todas" repetiria o unico conjunto presente
         I = [i for i in insts if i.startswith(flt)]
         means = {m: [st.mean(x["rpd"] for x in R[(i, m)]) for i in I] for m in METHODS}
         hits = {m: sum(x["rpd"] == 0 for i in I for x in R[(i, m)]) for m in METHODS}
@@ -66,7 +71,9 @@ def block(R, insts, title):
         mb = [st.mean(x["rpd"] for x in R[(i, b)]) for i in insts]
         ps.append(stats.wilcoxon(ma, mb).pvalue if any(x != y for x, y in zip(ma, mb)) else 1.0)
     adj = holm(ps)
-    L += ["", "Wilcoxon pareado por instância (15 instâncias), p bruto → p ajustado (Holm): " +
+    L += ["", f"Desvio médio em relação ao limitante do caminho crítico (CPM), medida usual da literatura: " +
+          ", ".join(f"{m} {st.mean(x['cpm'] for i in insts for x in R[(i, m)]):.2f}%" for m in METHODS) + "."]
+    L += ["", f"Wilcoxon pareado por instância ({len(insts)} instâncias), p bruto → p ajustado (Holm): " +
           "; ".join(f"{a}×{b}: {p:.3f} → {q:.3f}" for (a, b), p, q in zip(pairs, ps, adj)), ""]
     tot = {m: (sum(x["sched"] for i in insts for x in R[(i, m)]), sum(x["tt"] for i in insts for x in R[(i, m)]))
            for m in METHODS}
@@ -94,7 +101,8 @@ def main():
         for flt in ("J30", "J60"):
             x = [r["rpd"] for i in insts if i.startswith(flt) for r in C[(i, m)]]
             y = [r["rpd"] for i in insts if i.startswith(flt) for r in S[(i, m)]]
-            row += f" {st.mean(x):.2f}% / {st.mean(y):.2f}% | {stats.mannwhitneyu(x, y).pvalue:.4f} |"
+            row += (f" {st.mean(x):.2f}% / {st.mean(y):.2f}% | {stats.mannwhitneyu(x, y).pvalue:.4f} |" if x
+                    else " -- | -- |")
         L.append(row)
     md = "\n".join(L) + "\n"
     print(md)
