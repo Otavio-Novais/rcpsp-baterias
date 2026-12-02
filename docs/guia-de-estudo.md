@@ -2,6 +2,8 @@
 
 Roteiro para entender o projeto na ordem em que ele foi feito. Cada fase traz o que foi entregue, os commits, o que ler, os comandos para ver as mudanças, perguntas de checagem e um exercício curto.
 
+> Para as perguntas de boas práticas (origem, objetivo, modelo, critérios, escalabilidade, conclusão), veja [perguntas-chave.md](perguntas-chave.md).
+>
 > Este guia fica na branch `estudo`. A `main` (pública) não muda. Para voltar a ela: `git switch main`.
 
 ## Marcos (tags)
