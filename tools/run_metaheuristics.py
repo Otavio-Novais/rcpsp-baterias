@@ -158,7 +158,7 @@ def main():
 
     (out / "machine.txt").write_text(
         f"data: {datetime.now().isoformat(timespec='seconds')}\nCPU: {cpu_name()}\nthreads logicas: {os.cpu_count()}\n"
-        f"sistema: {platform.platform()}\nmetodos: {' '.join(a.methods)}\nconjuntos: {' '.join(a.sets)}\n"
+        f"sistema: {platform.platform()}\nperfil de energia: {ex.power_profile()}\nmetodos: {' '.join(a.methods)}\nconjuntos: {' '.join(a.sets)}\n"
         f"execucoes: {a.runs}\ntempo J30: {a.time_j30} s\ntempo J60: {a.time_j60} s\ncontrole: {a.control}\n"
         f"orcamento: {a.budget if a.budget else 'sem limite (parada por tempo)'} cronogramas por execucao\n"
         f"decoder: chaves -> lista topologica -> SSGS{' + FBI' if a.fbi else ' (sem FBI)'}; parada no otimo conhecido\n")

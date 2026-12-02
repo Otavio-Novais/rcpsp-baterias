@@ -60,11 +60,29 @@ SETS = {
     ],
 }
 
+# calibracao_j30: instancias para calibrar o AG da Etapa 4 (populacao x mutacao), FORA das
+# selecoes acima: as J30 com RS = 0.2 de maior tempo de prova no CP-SAT, uma por NC.
+SETS["calibracao_j30"] = [
+    "j30/J30_29_4.dzn",   # j3029_4   NC1.8 RF1.00 RS0.2  otimo 103
+    "j30/J30_13_3.dzn",   # j3013_3   NC1.5 RF1.00 RS0.2  otimo 76
+    "j30/J30_45_2.dzn",   # j3045_2   NC2.1 RF1.00 RS0.2  otimo 125
+]
+
 # j60_completo: as 480 instancias J60 (todas as RS), para a rodada com orcamento.
 # Ordem natural: J60_1_1, J60_1_2, ..., J60_1_10, J60_2_1, ...
 SETS["j60_completo"] = sorted(
     (p.relative_to(INST_DIR).as_posix() for p in (INST_DIR / "j60").glob("J60_*.dzn")),
     key=lambda s: tuple(int(x) for x in re.findall(r"\d+", Path(s).stem)[1:]))
+
+
+def power_profile() -> str:
+    """Perfil de energia (powerprofilesctl); com orcamento de cronogramas afeta so o tempo."""
+    import subprocess
+    try:
+        return subprocess.run(["powerprofilesctl", "get"], capture_output=True, text=True,
+                              timeout=5).stdout.strip() or "desconhecido"
+    except (OSError, subprocess.SubprocessError):
+        return "desconhecido"
 
 
 def read_reference(paths: list[str]) -> dict[str, dict]:
