@@ -1,6 +1,8 @@
 """Testes estatisticos do experimento das metaheuristicas (com e sem FBI).
 
 Uso: python3 tools/stats_mh.py results/mh_<data> results/mh_<data>_semFBI [--out results/analise_mh.md]
+     python3 tools/stats_mh.py results/mh_A,results/ag4_B results/mh_A_semFBI,results/ag4_B_nenhum \
+             --methods GA BRKGA RKO AG4      # junta pastas (separadas por virgula) e inclui o AG4
 
 - Friedman sobre o RPD medio por instancia (blocos = instancias), por conjunto (J30, J60, todas)
 - Wilcoxon pareado (por instancia) entre pares de metodos, com correcao de Holm
@@ -29,10 +31,13 @@ def load_ref():
     return ref
 
 
-def load(d: Path, ref):
+def load(dirs: str, ref):
     runs = defaultdict(list)
     for m in METHODS:
-        for r in csv.DictReader(open(d / f"Stats_{m}.csv")):
+        f = next((Path(d) / f"Stats_{m}.csv" for d in dirs.split(",") if (Path(d) / f"Stats_{m}.csv").exists()), None)
+        if f is None:
+            sys.exit(f"Stats_{m}.csv nao encontrado em {dirs}")
+        for r in csv.DictReader(open(f)):
             name = r["instance"].split("/")[-1]
             c = int(r["cmax"])
             ub, cpm = ref[name]
@@ -64,7 +69,9 @@ def block(R, insts, title):
         p = stats.friedmanchisquare(*means.values()).pvalue
         L.append(f"| {sub} | " + " | ".join(f"{st.mean(means[m]):.2f}% / {hits[m]}/{10 * len(I)}" for m in METHODS)
                  + f" | {p:.3f} |")
-    pairs = [("RKO", "GA"), ("RKO", "BRKGA"), ("GA", "BRKGA")]
+    base = ["GA", "BRKGA", "RKO"]
+    pairs = [p for p in [("RKO", "GA"), ("RKO", "BRKGA"), ("GA", "BRKGA")] if set(p) <= set(METHODS)]
+    pairs += [(m, o) for m in METHODS if m not in base for o in METHODS if o != m and (o in base or o < m)]
     ps = []
     for a, b in pairs:
         ma = [st.mean(x["rpd"] for x in R[(i, a)]) for i in insts]
@@ -84,14 +91,18 @@ def block(R, insts, title):
 
 
 def main():
+    global METHODS
     ap = argparse.ArgumentParser()
     ap.add_argument("com_fbi")
     ap.add_argument("sem_fbi")
     ap.add_argument("--out")
+    ap.add_argument("--methods", nargs="+", default=METHODS)
     a = ap.parse_args()
+    METHODS = a.methods
     ref = load_ref()
-    C, S = load(Path(a.com_fbi), ref), load(Path(a.sem_fbi), ref)
-    insts = sorted({k[0] for k in C})
+    C, S = load(a.com_fbi, ref), load(a.sem_fbi, ref)
+    # so as instancias presentes para todos os metodos, com e sem FBI (blocos completos)
+    insts = sorted(set.intersection(*({i for (i, m) in R if m == mm} for R in (C, S) for mm in METHODS)))
     L = ["## Análise estatística das metaheurísticas", ""]
     L += block(C, insts, "Decoder com FBI") + [""] + block(S, insts, "Decoder sem FBI (só SSGS)") + [""]
     L += ["### Efeito do FBI (Mann-Whitney, todas as execuções)", "",
