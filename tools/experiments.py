@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+import re
 import statistics as st
 import sys
 from collections import defaultdict
@@ -58,6 +59,12 @@ SETS = {
         "j60/J60_41_7.dzn",   # j6041_7   NC2.1 RF0.75 RS0.2  otimo 132
     ],
 }
+
+# j60_completo: as 480 instancias J60 (todas as RS), para a rodada com orcamento.
+# Ordem natural: J60_1_1, J60_1_2, ..., J60_1_10, J60_2_1, ...
+SETS["j60_completo"] = sorted(
+    (p.relative_to(INST_DIR).as_posix() for p in (INST_DIR / "j60").glob("J60_*.dzn")),
+    key=lambda s: tuple(int(x) for x in re.findall(r"\d+", Path(s).stem)[1:]))
 
 
 def read_reference(paths: list[str]) -> dict[str, dict]:
@@ -178,6 +185,8 @@ def cmd_summary(a):
             "hits": sum(c == best_ref for c in cm) if best_ref else "",
             "schedules_to_best_mean": round(st.mean(sched)),
             "time_to_best_mean": round(st.mean(ttb), 3),
+            "dev_cpm_mean": round(100.0 * (cmean - int(r["lb_cpm"])) / int(r["lb_cpm"]), 2)
+            if r and r.get("lb_cpm") else "",
         })
         if best_ref and cbest < best_ref and r["status"] == "OPTIMAL":
             print(f"ATENCAO: {name} {mh} abaixo do otimo ({cbest} < {best_ref}) -> erro no decoder!")

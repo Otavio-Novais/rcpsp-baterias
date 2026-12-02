@@ -5,6 +5,7 @@ Uso (a partir da raiz do repositorio):
   python3 tools/run_metaheuristics.py --runs 3 --time-j30 3 --time-j60 5   # teste rapido
   python3 tools/run_metaheuristics.py --fbi 0               # decoder sem FBI (so SSGS)
   python3 tools/run_metaheuristics.py --budget 50000        # orcamento de 50.000 cronogramas por execucao
+  python3 tools/run_metaheuristics.py --sets j60_completo --budget 50000   # as 480 J60 (tools/rodada_j60_completo.sh)
 
 O que faz:
   1. compila o RKO, se preciso;
@@ -116,6 +117,8 @@ def main():
                     help="orcamento de cronogramas por execucao (0 = so tempo). Com orcamento, o tempo vira "
                          "apenas um teto de seguranca (--time-cap)")
     ap.add_argument("--time-cap", type=int, default=120, help="teto de tempo (s) quando ha --budget")
+    ap.add_argument("--first", type=int, default=0,
+                    help="so as N primeiras instancias de cada conjunto (teste rapido); 0 = todas")
     ap.add_argument("--fbi", type=int, choices=[0, 1], default=1,
                     help="1 = decoder com FBI (padrao); 0 = so SSGS, isola o efeito da estrategia de busca")
     a = ap.parse_args()
@@ -141,9 +144,10 @@ def main():
     for s in a.sets:
         t = a.time_j60 if "j60" in s else a.time_j30
         path = ROOT / "rko" / "Instances" / "RCPSP" / f"mh-{s}.csv"
-        ex.cmd_scenario(argparse.Namespace(instances=[], set=s, time=t, runs=a.runs, out=str(path)))
+        insts = ex.SETS[s][:a.first] if a.first else ex.SETS[s]
+        ex.cmd_scenario(argparse.Namespace(instances=insts, set=None, time=t, runs=a.runs, out=str(path)))
         scen[s] = path
-        worst += len(ex.SETS[s]) * a.runs * t
+        worst += len(insts) * a.runs * t
     worst *= len(a.methods)
     if a.budget:
         print(f"orcamento: {a.budget} cronogramas por execucao (teto de {a.time_cap} s)")
