@@ -1,6 +1,6 @@
 # Notas técnicas
 
-Detalhes de implementação, validação e decisões metodológicas. Visão geral e resultados no [README](../README.md).
+Detalhes de implementação, validação e decisões metodológicas. Visão geral e resultados no [README](../README.md). Critério de decisão, fórmulas das métricas e desvios em relação à proposta da Etapa 4 em [metodologia.md](metodologia.md).
 
 Rodadas usadas nos relatórios (`results/`):
 

@@ -3,7 +3,7 @@
 Uso (raiz do repositorio): python3 graficos/gera_graficos.py
 
 Grava graficos/fig*.pdf (para o LaTeX) e graficos/fig*.png (300 dpi) e imprime os valores
-plotados, para conferir com as Tabelas 1 e 2 de relatorios/etapa6/etapa6.tex.
+plotados, para conferir com as Tabelas 1 e 2 de relatorios/etapa6/etapa6-exato-x-metaheuristica.tex.
 """
 import csv
 import statistics as st

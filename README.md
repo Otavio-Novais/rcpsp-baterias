@@ -46,7 +46,7 @@ Projeto da disciplina de **Otimização Discreta** (UNIFESP). A linha de montage
 
 </details>
 
-Relatórios completos: [Etapa 5 — método exato](relatorios/etapa5/etapa5.pdf) · [Etapa 6 — exato × metaheurística](relatorios/etapa6/etapa6.pdf) · [análise estatística](results/analise_metaheuristicas_b50000.md)
+Relatórios completos: [Etapas 5 e 6 — consolidado](relatorios/etapas5e6/etapas5e6-consolidado.pdf) · [Etapa 4 — proposta](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) · [todas as etapas](relatorios/README.md) · [critérios e fórmulas](docs/metodologia.md) · [análise estatística](results/analise_metaheuristicas_b50000.md)
 
 ## Abordagem
 
@@ -80,8 +80,8 @@ tools/         Python: parser PSPLIB, heurísticas (SSGS, FBI, CPM), referência
                validação no HiGHS, experimentos, estatística e tabelas
 results/       CSVs, logs e análises de cada rodada (mh_<data>/ = metaheurísticas)
 graficos/      figuras (PDF + PNG) e o script que as gera
-relatorios/    relatórios LaTeX das Etapas 5 e 6
-docs/          notas técnicas detalhadas
+relatorios/    relatórios das Etapas 1–6 (1–4 em PDF; 5 e 6 com fonte LaTeX)
+docs/          notas técnicas e metodologia (critérios, fórmulas, desvios da proposta)
 ```
 
 ## Como reproduzir
@@ -119,9 +119,12 @@ Argumentos do RKO, opções de compilação do decoder, formato dos cenários e 
 
 | Etapa | Entrega | Situação |
 |---|---|---|
-| 1–4 | Problema, revisão, dados, proposta de solução | entregues |
-| 5 | Resultados do método exato | [entregue](relatorios/etapa5/etapa5.pdf) |
-| 6 | Exato × metaheurística | [entregue](relatorios/etapa6/etapa6.pdf) |
+| 1 | Descrição do problema | [entregue](relatorios/etapa1/etapa1-descricao-do-problema.pdf) |
+| 2 | Revisão bibliográfica | [entregue](relatorios/etapa2/etapa2-revisao-bibliografica.pdf) |
+| 3 | Apresentação dos dados | [entregue](relatorios/etapa3/etapa3-apresentacao-dos-dados.pdf) |
+| 4 | Proposta de solução | [entregue](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) |
+| 5 | Resultados do método exato | [entregue](relatorios/etapa5/etapa5-metodo-exato.pdf) |
+| 6 | Exato × metaheurística | [entregue](relatorios/etapa6/etapa6-exato-x-metaheuristica.pdf) |
 | 7 | Apresentação do artigo (15 min) | em andamento — 02/12 |
 | 8 | Artigo no formato SBPO | em andamento — 07/12 |
 
