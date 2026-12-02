@@ -4,7 +4,7 @@ Roteiro para entender o projeto na ordem em que ele foi feito. Cada fase traz o 
 
 > Para as perguntas de boas práticas (origem, objetivo, modelo, critérios, escalabilidade, conclusão), veja [perguntas-chave.md](perguntas-chave.md).
 >
-> Este guia fica na branch `estudo`. A `main` (pública) não muda. Para voltar a ela: `git switch main`.
+> Este guia fica na branch `estudo`. O código novo vai para a `main` (pública) e é trazido para cá por cherry-pick; os documentos de estudo ficam só aqui. Para voltar à `main`: `git switch main`.
 
 ## Marcos (tags)
 
@@ -15,6 +15,8 @@ Roteiro para entender o projeto na ordem em que ele foi feito. Cada fase traz o 
 | `etapa6` | `b46f352` | Etapa 6: exato × metaheurística | 03/11 |
 | `etapas5e6` | `9b30577` | Relatório consolidado com os gráficos | 04/11 |
 | *(main)* | `22b5945` | Publicação: README, licença, docs, relatórios 1–4 | 02/12 |
+| *(main)* | `63cd2a9` | Scripts da rodada do J60 completo (480 instâncias) | 02/12 |
+| *(main)* | `7cc6ac6` | AG da Etapa 4 (`tools/ga_proprio.py`), calibração e rodada noturna | 02/12 |
 
 As tags seguem a **ordem cronológica**, não o tema. Os primeiros experimentos com metaheurísticas (`dad7914`, `970a84e`, `8c31d3d`) caíram dentro do intervalo `base-rko..etapa5`, porque foram feitos em paralelo com o relatório da Etapa 5. Os nomes de arquivo antigos também valem nas tags: lá, o relatório ainda se chama `relatorios/etapa5/etapa5.pdf`.
 
@@ -46,7 +48,7 @@ git worktree remove ../rcpsp-etapa5            # desfaz
 **Checagem**
 - Por que a produção de baterias é um RCPSP? O que são atividades, precedências e recursos nesse contexto?
 - Por que a formulação tempo-indexada, e não a baseada em eventos (Etapa 2)?
-- O que a Etapa 4 propôs que **não** foi feito, e por quê?
+- O que a Etapa 4 propôs que **não** foi feito, e por quê? (O AG próprio só foi implementado depois, na Fase 6.)
 
 **Exercício:** resumir em 5 linhas o problema, os dados e a proposta. É a base do primeiro slide da apresentação.
 
@@ -155,6 +157,66 @@ print(stats.friedmanchisquare(*[[by[m][i] for i in insts] for m in ("GA", "BRKGA
 ## Fase 5: publicação (`etapas5e6..main`, 05/11–02/12)
 
 README, licença MIT, `docs/` e os relatórios 1–4. Não há código novo. **Ler:** [README](../README.md) e [relatorios/README.md](../relatorios/README.md).
+
+## Fase 6: AG da Etapa 4 e rodadas extras (`22b5945..main`, 02/12)
+
+| Commit na `main` | Na `estudo` | O que fez |
+|---|---|---|
+| `63cd2a9` | `5e06d73` | Rodada do J60 completo: conjunto `j60_completo` (480 instâncias), opção `--first`, desvio em relação ao CPM e `stats_mh.py` com um só conjunto |
+| `7cc6ac6` | `c7e8d3e` | **AG da Etapa 4** em `tools/ga_proprio.py`, calibração, `tools/rodada_ag4.sh` e comparação com GA, BRKGA e RKO |
+
+**Por que esta fase existe.** O AG próprio da proposta nunca tinha sido implementado: o "GA" da Etapa 6 é o do framework RKO, com chaves aleatórias. Implementá-lo fecha a diferença entre proposta e implementação e permite testar uma pergunta nova: a **representação** (lista de atividades × chaves aleatórias) importa? Hartmann (1998), a referência da Etapa 4, concluiu que a lista de atividades funciona melhor.
+
+**Da Etapa 4 para o código**
+
+| Componente (Etapa 4) | Valor | Onde está |
+|---|---|---|
+| Lista de atividades decodificada pelo SSGS | — | `AG.evaluate` → `heuristics.ssgs` |
+| População inicial: LFT, MTS, GRPW, maior duração + listas aleatórias | 50 | `AG.run`, `AG.random_list` |
+| Aptidão 1/(1+Cmax) | — | comparação direta por Cmax (mesma ordem) |
+| Torneio | m = 3 | `AG.tournament` |
+| Cruzamento de um ponto, dois filhos | pc = 0,9 | `AG.crossover` |
+| Mutação por reinserção entre a última predecessora e a primeira sucessora | pm = 0,05 | `AG.mutate` |
+| Elitismo | 1 | `nxt = [elite]` em `AG.run` |
+| FBI opcional no melhor de cada geração | — | `AG.fbi_on_best` (`--fbi melhor`) |
+| Calibração: população {30, 50, 100} × pm {0,02; 0,05; 0,10} | 5.000 cronogramas | `calibrate` (`--calibrar`) |
+| 10 execuções com sementes fixas | — | `one_run`: semente `<seed>-<instância>-<execução>` |
+
+**Decisões onde a Etapa 4 não especifica**
+- Paradas: só orçamento de cronogramas e ótimo conhecido. A Tabela 1 não dá valores para tempo máximo nem para gerações sem melhoria.
+- O FBI conta como 1 cronograma, como no `Problem.h` do RKO. Se melhorar, o melhor indivíduo é trocado pela lista ordenada pelos inícios do cronograma justificado.
+- Sem cruzamento (10% dos casos), os filhos são cópias dos pais.
+- A calibração usa 3 instâncias J30 **fora** do experimento (`calibracao_j30` em `tools/experiments.py`), para não calibrar no conjunto de teste.
+- O tempo gravado é de relógio, por execução; cada execução roda num único processo.
+
+**Os três modos de FBI**, para comparar com o RKO nas mesmas condições:
+- `melhor`: a versão da proposta (5.000 e 50.000 cronogramas).
+- `todos`: FBI em todo cronograma, o mesmo decoder do RKO. Compara com `results/mh_20261103_0825_b50000`.
+- `nenhum`: só SSGS. Compara com `results/mh_20261103_0828_b50000_semFBI`.
+
+**Ler, nesta ordem**
+1. A seção "Algoritmo Genético" da [Etapa 4](../relatorios/etapa4/etapa4-proposta-de-solucao.pdf) e a Tabela 1.
+2. `tools/ga_proprio.py`: a docstring e depois a classe `AG` (`run`, `crossover`, `mutate`, `fbi_on_best`).
+3. `tools/rodada_ag4.sh`: calibração → 4 rodadas → estatística.
+4. `git show 7cc6ac6 -- tools/stats_mh.py`: como o AG4 entra na análise (`--methods` e várias pastas por lado).
+5. `tools/rodada_j60_completo.sh`: a outra rodada da noite.
+
+**Checagem**
+- Por que o cruzamento de um ponto sempre gera uma lista topológica, sem reparo?
+- Por que a mutação só pode reinserir a atividade entre a última predecessora e a primeira sucessora?
+- Por que calibrar em instâncias fora do experimento?
+- Por que comparar o AG4 com o RKO por número de cronogramas, e não por tempo? (Pista: Python × C++.)
+- Com o mesmo decoder, o que muda na busca entre lista de atividades e chaves aleatórias?
+- No J60 completo, o que significa o RPD nas 71 instâncias sem ótimo provado? Por que separar os resultados por RS?
+
+**Exercício**
+```bash
+python3 tools/ga_proprio.py --first 2 --runs 2       # teste rápido: 5.000 cronogramas, FBI no melhor
+python3 tools/ga_proprio.py --calibrar --runs 2      # calibração reduzida (~40 s)
+```
+Cada comando cria uma pasta `results/ag4_<data>_...`, cujo caminho aparece no fim da saída. Apague essas pastas depois, para não confundi-las com a rodada real.
+
+**Resultados:** a rodada da noite de 02/12 gera `results/analise_ag4.md` (GA × BRKGA × RKO × AG4) e `results/analise_j60_completo.md`.
 
 ---
 
