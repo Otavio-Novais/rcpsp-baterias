@@ -4,11 +4,11 @@ Respostas às perguntas de boas práticas, para a apresentação e o artigo. Cad
 
 | # | Pergunta | Cobertura |
 |---|---|---|
-| 1 | De onde tiramos a ideia e por que a escolhemos? | ⚠️ motivação documentada; **origem da ideia não registrada** |
+| 1 | De onde tiramos a ideia e por que a escolhemos? | ✅ artigo do SBPO 2025, por sugestão do professor |
 | 2 | Qual o objetivo do projeto? | ✅ |
 | 3 | Variável de decisão, função objetivo, restrições | ✅ |
 | 4 | Critérios de decisão | ✅ |
-| 5 | É escalável? Uma empresa poderia aplicar? | ⚠️ escala computacional com evidência; aplicação real só argumentada |
+| 5 | É escalável? Uma empresa poderia aplicar? | ⚠️ promissor, mas não validado: escala computacional com evidência; aplicação real não testada |
 | 6 | Conclusão e próximos passos | ✅ |
 
 ---
@@ -23,7 +23,24 @@ Respostas às perguntas de boas práticas, para a apresentação e o artigo. Cad
 - Um sequenciamento ruim gera máquinas caras ociosas e estoque em processo, e por isso o makespan é o objetivo central (Etapa 2).
 - Por que instâncias PSPLIB, e não dados de fábrica: não há dados operacionais disponíveis. Instâncias de referência permitem experimentos reprodutíveis e têm ótimo conhecido para comparar ([Etapa 3](../relatorios/etapa3/etapa3-apresentacao-dos-dados.pdf)).
 
-**⚠️ Falta:** de onde a ideia veio (um artigo, uma empresa, uma sugestão do professor, interesse do grupo?). Isso não está escrito em nenhum relatório. → *preencher:* ______
+**Origem da ideia.** O professor sugeriu que os grupos se inspirassem em artigos do SBPO 2025. O artigo escolhido foi:
+
+> Vieira, C. S.; Braga, L. F. C.; Guimarães, M. J. P.; Mendes, O. D.; Santos, T. C. R. *Problema de sequenciamento em projetos com restrição de recursos aplicado à produção de baterias para veículos elétricos.* Anais do LVII SBPO, 2025. DOI: [10.59254/sbpo-2025-212682](https://doi.org/10.59254/sbpo-2025-212682).
+
+O artigo modela o mesmo problema como PLIM, resolve com MPL e GLPK, compara dois cenários produtivos e apresenta os cronogramas em diagramas de Gantt. Este projeto parte do mesmo tema e o leva adiante em três direções:
+
+| | Artigo de referência (SBPO 2025) | Este projeto |
+|---|---|---|
+| Dados | dois cenários produtivos | 15 instâncias de referência PSPLIB (J30 e J60), com ótimo conhecido |
+| Método exato | PLIM (MPL + GLPK) | PLIM tempo-indexado reforçado (precedência desagregada, janelas, MIP start) no Gurobi |
+| Método aproximado | — | RKO, GA e BRKGA com decoder SSGS + FBI |
+| Análise | comparação entre os cenários | qualidade × tempo, testes estatísticos e o efeito do tamanho da instância |
+
+**Por que essa estratégia de solução.** O grupo começou pelo AG próprio da proposta (Etapa 4). Por sugestão do professor, passou a aplicar outras estratégias (RKO e BRKGA). A escolha do RKO como base teve dois motivos:
+- é um framework publicado (Chaves et al., *Journal of Heuristics*, 2025), com código aberto e nove metaheurísticas prontas: só foi preciso escrever o decoder do RCPSP;
+- como todas as metaheurísticas usam a mesma representação e o mesmo decoder, dá para comparar GA × BRKGA × RKO isolando o efeito da estratégia de busca.
+
+Esse desenho levou ao resultado de que o decoder (FBI) pesa mais do que a estratégia de busca.
 
 ## 2. Qual o objetivo do projeto?
 
@@ -92,10 +109,10 @@ Respostas às perguntas de boas práticas, para a apresentação e o artigo. Cad
 
 O número de variáveis acompanha *atividades × horizonte*. No J60, o exato passa a errar até nas soluções: em j6041_7, chega a 11,4% acima do ótimo. A vantagem da metaheurística cresce com o tamanho (consolidado, §3–4).
 
-**Fala:** o método exato não escala. Ele serve para certificar o ótimo em casos pequenos. A metaheurística escala e entrega soluções a 1% do ótimo em segundos, que é o que uma empresa precisaria para reprogramar a produção no dia a dia.
+**Fala:** nos testes, o método exato perde força rapidamente com o tamanho, e a metaheurística mantém a qualidade. Isso é promissor para uma aplicação, mas foi medido em instâncias de referência, não numa fábrica.
 
-**Aplicação numa empresa: só argumentação, sem experimento.**
-- **O que se transfere:** o decoder só precisa de durações, precedências, demandas e capacidades, dados que uma fábrica tem. O framework RKO não depende do problema.
+**Aplicação numa empresa: não validada.** Os pontos abaixo são argumentos, não resultados.
+- **O que, em princípio, se transferiria:** o decoder só precisa de durações, precedências, demandas e capacidades. Mas os dados reais de uma linha de baterias não foram levantados, e o modelo não foi confrontado com eles.
 - **Ressalvas, que o escopo da [Etapa 1](../relatorios/etapa1/etapa1-descricao-do-problema.pdf) já declara:**
   - durações determinísticas;
   - um único lote;
@@ -105,9 +122,9 @@ O número de variáveis acompanha *atividades × horizonte*. No J60, o exato pas
   - sem J90 nem J120;
   - parâmetros sem calibração;
   - tempos medidos numa só máquina.
-- **Ponto específico das baterias:** as durações vão de minutos (operações mecânicas) a semanas (*aging*). No modelo tempo-indexado, a unidade de tempo define o horizonte $`H`$, e portanto o número de binárias. Isso reforça a metaheurística como o caminho prático.
+- **Ponto específico das baterias:** as durações vão de minutos (operações mecânicas) a semanas (*aging*). No modelo tempo-indexado, a unidade de tempo define o horizonte $`H`$, e portanto o número de binárias. Não testamos instâncias com essa característica.
 
-**⚠️ Resposta honesta:** "sim, com ressalvas". A estratégia (RKO + decoder) é aplicável e escala, mas não foi testada com dados reais nem com as extensões que uma fábrica exigiria.
+**⚠️ Resposta:** promissor, mas não validado. Os resultados indicam que a estratégia RKO + decoder escala melhor que o método exato em instâncias de referência. Para afirmar que uma empresa poderia aplicá-la, faltam três coisas: dados reais de produção, instâncias maiores (J90/J120) e as extensões que uma fábrica exige (vários lotes, incerteza, falhas).
 
 ## 6. Conclusão e próximos passos
 
@@ -126,8 +143,9 @@ O número de variáveis acompanha *atividades × horizonte*. No J60, o exato pas
 
 ---
 
-## Checklist do que preencher
+## Checklist
 
-- [ ] **Pergunta 1:** de onde veio a ideia do tema.
-- [ ] **Pergunta 5:** o grupo concorda com o "sim, com ressalvas"? Se houver contato com alguma empresa ou dado real, é aqui que entra.
+- [x] **Pergunta 1:** origem da ideia (artigo do SBPO 2025, sugerido pelo professor) e motivo da troca do AG próprio pelo RKO.
+- [x] **Pergunta 5:** resposta ajustada para "promissor, mas não validado".
+- [ ] Etapa 7 (apresentação) ainda pendente: usar este documento como base dos slides.
 - [ ] Declarar no artigo o α = 0,05 e a parada ao atingir o ótimo ([metodologia.md](metodologia.md)).
