@@ -67,12 +67,11 @@
 \maketitle
 \thispagestyle{fancy}
 
-% ATENÇÃO: conferir nomes completos e preencher os e-mails dos autores.
 \author{
 \name{Cristian Madeira}
 \institute{Universidade Federal de São Paulo (UNIFESP)}
 \iaddress{São José dos Campos, SP}
-\email{e-mail do autor}
+\email{cristianmadeira1106@gmail.com}
 }
 
 \author{
@@ -102,7 +101,7 @@ PSPLIB, os dois métodos têm qualidade equivalente no conjunto J30 (desvio méd
 relação ao ótimo), mas o RKO leva segundos, contra minutos do solver. No J60, o solver não prova nenhum
 ótimo em 600~s e fica a 5,2\% do ótimo, contra 1,0\% do RKO em 30~s. Com chaves aleatórias, GA,
 BRKGA e RKO são equivalentes, e o FBI pesa mais que a busca, inclusive nas 480 instâncias do J60;
-um algoritmo genético com lista de atividades supera os três.
+um algoritmo genético com lista de atividades, calibrado, obtém os menores desvios.
 \end{resumo}
 
 \bigskip
@@ -125,7 +124,7 @@ combines a priority list, the serial schedule generation scheme and forward-back
 set (average deviation of 0.3\% from the optimum), but RKO takes seconds instead of minutes. On J60, the
 solver proves no optimum within 600~s and stays 5.2\% above the optimum, against 1.0\% for RKO in
 30~s. With random keys, GA, BRKGA and RKO are equivalent, and FBI matters more than the search, also on
-all 480 J60 instances; an activity-list genetic algorithm outperforms all three.
+all 480 J60 instances; a calibrated activity-list genetic algorithm achieves the lowest deviations.
 \end{abstract}
 
 \bigskip
@@ -177,18 +176,12 @@ para o RCPSP, usado sem qualquer alteração no \textit{framework} RKO; e (iii) 
 testes estatísticos, de quanto do desempenho vem da estratégia de busca (GA, BRKGA ou RKO), do
 decodificador e da representação (chaves aleatórias ou lista de atividades).
 
-O restante do artigo está organizado da seguinte forma. A Seção~\ref{sec:revisao} revisa a
-literatura. A Seção~\ref{sec:problema} define o problema e apresenta a formulação matemática. A
-Seção~\ref{sec:metodos} descreve os métodos de solução. A Seção~\ref{sec:experimentos} apresenta
-os experimentos computacionais e a Seção~\ref{sec:conclusao}, as conclusões.
-
 % =============================================================================
 \section{Revisão da literatura}
 \label{sec:revisao}
 
-O RCPSP é um dos problemas mais estudados em sequenciamento. \cite{brucker1999} apresentam a
-notação, a classificação e os principais modelos e métodos; \cite{artigues2008} reúnem modelos,
-algoritmos e aplicações; e \cite{hartmann2022} revisam as variantes e extensões mais recentes.
+O RCPSP é um dos problemas mais estudados em sequenciamento \cite{brucker1999, artigues2008};
+\cite{hartmann2022} revisam as variantes e extensões mais recentes.
 
 \textbf{Formulações exatas.} As formulações de PLIM para o RCPSP dividem-se em duas classes
 principais \cite{artigues2008}. A formulação tempo-indexada, proposta por \cite{pritsker1969},
@@ -198,8 +191,9 @@ precedência, que tem relaxação linear mais forte. A limitação dessa classe 
 pseudopolinomial: o número de variáveis cresce com o produto entre o número de atividades e o
 horizonte. As formulações baseadas em eventos ou em tempo contínuo \cite{kone2011, kopanos2014}
 evitam a dependência do horizonte, mas, em geral, têm relaxações lineares mais fracas e exigem
-mais esforço de enumeração. Como a produção de baterias opera em turnos, a discretização do tempo
-é natural, e por isso adota-se aqui o modelo tempo-indexado.
+mais esforço de enumeração. Adota-se aqui o modelo tempo-indexado pela relaxação mais forte; nas
+instâncias usadas, de durações inteiras e curtas, o horizonte é pequeno. Em uma linha real, as
+longas etapas de formação e envelhecimento ampliariam $H$ (Seção~\ref{sec:conclusao}).
 
 \textbf{Heurísticas e metaheurísticas.} A maior parte das heurísticas para o RCPSP baseia-se em
 um esquema de geração de cronogramas. O esquema serial (SSGS, do inglês \textit{serial schedule
@@ -285,8 +279,8 @@ variáveis.
 \subsection{Método exato}
 \label{sec:exato}
 
-O modelo \eqref{eq:fo}--\eqref{eq:dom} foi implementado em AMPL e resolvido pelo Gurobi
-\cite{gurobi}. Três decisões de implementação reduzem ou fortalecem o modelo sem alterar o
+O modelo \eqref{eq:fo}--\eqref{eq:dom} foi implementado em AMPL \cite{fourer2003} e resolvido pelo
+Gurobi \cite{gurobi}. Três decisões de implementação reduzem ou fortalecem o modelo sem alterar o
 conjunto de soluções ótimas.
 
 \textbf{Horizonte e janelas.} O horizonte informado nos arquivos da PSPLIB é a soma das durações e
@@ -295,7 +289,7 @@ SSGS com sete regras de prioridade (LFT, LST, MSLK, MTS, GRPW, LPT e MIS), segui
 de um limitante superior válido, obtido em centésimos de segundo, e as janelas $W_j$ calculadas
 com esse valor eliminam a maior parte das variáveis.
 
-\textbf{Precedência desagregada.} Em testes preliminares com o solver HiGHS (60~s por instância
+\textbf{Precedência desagregada.} Em testes preliminares com o solver HiGHS \cite{huangfu2018} (60~s por instância
 nas dez instâncias J30 da Seção~\ref{sec:instancias}), a forma desagregada~\eqref{eq:prec}
 produziu limitantes inferiores melhores que a agregada em 8 das 10 instâncias e iguais nas outras
 duas (por exemplo, 84 contra 70 em j3041\_10), embora use de 4 a 9 vezes mais restrições. O ganho
@@ -313,9 +307,7 @@ No RKO \cite{chaves2025}, uma solução é um vetor de chaves aleatórias em $[0
 decodificador determinístico transforma cada vetor em uma solução do problema e devolve o seu
 custo. As metaheurísticas enxergam apenas o espaço de chaves. A implementação em C++ dos autores,
 usada aqui sem alterações, executa nove metaheurísticas em paralelo, uma por \textit{thread}:
-BRKGA, \textit{Simulated Annealing} (SA), GRASP, \textit{Iterated Local Search} (ILS),
-\textit{Variable Neighborhood Search} (VNS), \textit{Particle Swarm Optimization} (PSO), algoritmo
-genético (GA), \textit{Large Neighborhood Search} (LNS) e BRKGA-CS. Antes de iniciá-las, o
+BRKGA, SA, GRASP, ILS, VNS, PSO, GA, LNS e BRKGA-CS. Antes de iniciá-las, o
 \textit{framework} cria um conjunto de soluções de elite, refinadas por busca local no espaço de
 chaves. Durante a execução, cada metaheurística insere nesse conjunto as boas soluções que
 encontra e pode aproveitar as soluções inseridas pelas demais, o que combina estratégias de busca
@@ -367,10 +359,6 @@ mais que um cronograma sem ele.
 \end{algorithmic}
 \end{algorithm}
 
-O decodificador também registra estatísticas de cada execução (número de cronogramas gerados e
-cronogramas até a melhor solução) e implementa os dois critérios de parada usados nos
-experimentos, descritos na Seção~\ref{sec:instancias}.
-
 \subsection{Algoritmo genético com lista de atividades}
 \label{sec:agl}
 
@@ -407,19 +395,24 @@ métodos não se diferenciam. Os ótimos de referência $C^*$ foram obtidos com 
 
 Todos os experimentos foram executados em um notebook com processador Intel Core i5-1135G7 (4
 núcleos, 8 \textit{threads}) e 16~GB de RAM, sob Linux. O modelo exato foi resolvido pelo Gurobi
-13.0.3, acionado pela biblioteca \texttt{amplpy}, com limite de 600~s por instância. O RKO foi
-executado 10 vezes por instância, com nove \textit{threads} e dois critérios de parada: (i) tempo,
-com 10~s por execução no J30 e 30~s no J60; e (ii) orçamento de 50.000 cronogramas (somados entre
-as \textit{threads}), o critério usual da literatura \cite{kolisch2006}. A criação do conjunto de
-elite consome cerca de 10.800 cronogramas no J30 e 21.600 no J60, o que torna inviáveis os
-orçamentos menores da literatura. Nos dois critérios, a execução também termina ao atingir o ótimo
-conhecido; assim, quando o ótimo é encontrado, o tempo reportado é o tempo até o ótimo. A
-qualidade é medida pelo desvio percentual em relação ao ótimo,
-$\mathrm{RPD} = 100\,(\cmax - C^*)/C^*$. O código, as instâncias e os resultados brutos estão
-disponíveis em \url{https://github.com/Otavio-Novais/rcpsp-baterias}.
+13.0.3, acionado pela biblioteca \texttt{amplpy}, com limite de 600~s por instância e o número
+padrão de \textit{threads} (as 8 lógicas). O RKO foi executado 10 vezes por instância, com nove
+\textit{threads}, uma por metaheurística, o que excede as 8 lógicas do processador, e dois
+critérios de parada: (i) tempo, com 10~s por execução no J30 e 30~s no J60; e (ii) orçamento de
+50.000 cronogramas (somados entre as \textit{threads}). Aqui, um cronograma é uma chamada ao
+decodificador; com FBI, ela executa em média de 5 a 6 passagens do SSGS. O orçamento, portanto, não
+equivale ao de \cite{kolisch2006}, que conta cada passagem, e favorece o FBI. A criação do conjunto
+de elite, também com GA ou BRKGA isolados, consome cerca de 10.800 cronogramas no J30 (22\% do
+orçamento) e 21.600 no J60 (43\%). Nos dois critérios, a execução também termina ao atingir o ótimo conhecido;
+assim, quando o ótimo é encontrado, o tempo reportado é o tempo até o ótimo. A qualidade é medida
+pelo desvio percentual em relação ao ótimo, $\mathrm{RPD} = 100\,(\cmax - C^*)/C^*$. O código, as
+instâncias e os resultados brutos estão disponíveis em
+\url{https://github.com/Otavio-Novais/rcpsp-baterias}.
 
-O AGL foi executado 10 vezes por instância com 50.000 cronogramas, e GA, BRKGA e RKO, também nas
-480 instâncias do J60; nas 71 sem ótimo provado pelo CP-SAT em 20~s, $C^*$ é a melhor solução dele.
+O AGL foi executado 10 vezes por instância com 50.000 cronogramas, contados da mesma forma. GA,
+BRKGA e RKO foram executados também nas 480 instâncias do J60, com o mesmo orçamento e 10
+execuções por instância; nas 71 sem ótimo provado pelo CP-SAT em 20~s, $C^*$ é a melhor solução
+conhecida, entre a do CP-SAT e as das metaheurísticas.
 
 \subsection{Resultados do método exato}
 \label{sec:res-exato}
@@ -474,9 +467,8 @@ j3013\_1 e j3029\_8. Em j3045\_6, o solver encontrou o ótimo (129), mas o limit
 em 124. O RPD médio é de 0,30\% e o gap médio, de 2,52\% (8,39\% nas três instâncias não
 resolvidas).
 
-As três instâncias J30 não resolvidas são exatamente as dos grupos com $RF = 1{,}0$ e
-$RS = 0{,}2$: todas as atividades usam os quatro recursos, e esses recursos são escassos, o que
-multiplica os conflitos de capacidade. A relaxação linear fica, em média, 22\% abaixo do ótimo,
+As três instâncias J30 não resolvidas são as dos grupos com $RF = 1{,}0$ e $RS = 0{,}2$: todas
+as atividades usam os quatro recursos, que são escassos. A relaxação linear fica, em média, 22\% abaixo do ótimo,
 como mostra a Figura~\ref{fig:gap}, o que obriga o solver a enumerar muitos nós. Esse afastamento,
 porém, não explica sozinho a dificuldade: j3037\_7, com a relaxação mais fraca (37\% abaixo do
 ótimo), foi resolvida em 41~s, enquanto j3013\_1, com afastamento de 17\%, não foi. Isso sugere
@@ -484,7 +476,7 @@ que o fator de recurso pesa mais que a fraqueza da relaxação.
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.78\textwidth]{figuras/fig4_gap_gurobi_compacta.pdf}
+\includegraphics[width=0.74\textwidth]{figuras/fig4_gap_gurobi_compacta.pdf}
 \caption{Relaxação linear, limitante inferior e melhor solução do Gurobi, como desvio percentual em relação ao ótimo.}
 \label{fig:gap}
 \end{figure}
@@ -493,8 +485,7 @@ No J60, nenhuma instância foi resolvida em 600~s. O gap médio é de 10,86\%, e
 em média, 5,23\% acima do ótimo (até 11,4\% em j6041\_7: 147 contra 132). O horizonte heurístico
 $H$ fica, em média, 7\% acima do ótimo no J30 e 12\% no J60, e o solver melhorou a solução inicial
 em todas as 15 instâncias (de 2 a 13 unidades de tempo). Portanto, as janelas reduzem o modelo sem
-eliminar o ótimo, e o método exato agrega valor sobre a heurística construtiva. Ainda assim, com o
-dobro de atividades, o modelo deixa de fechar o gap no tempo disponível.
+eliminar o ótimo, e o método exato agrega valor sobre a heurística construtiva.
 
 \subsection{Método exato $\times$ RKO}
 \label{sec:res-rko}
@@ -544,15 +535,14 @@ médio, por conjunto.}
 
 \begin{figure}[!tb]
 \centering
-\includegraphics[width=0.78\textwidth]{figuras/fig1_exato_rko_compacta.pdf}
+\includegraphics[width=0.74\textwidth]{figuras/fig1_exato_rko_compacta.pdf}
 \caption{RPD por instância: Gurobi e RKO com os dois critérios de parada.}
 \label{fig:instancias}
 \end{figure}
 
 \textbf{J30.} Os dois métodos chegam à mesma qualidade, mas o RKO é muito mais rápido: RPD médio
 de 0,28\% em 2,6~s por execução, contra 0,30\% do Gurobi em 259~s. Em j3013\_1,
-o RKO atingiu o ótimo (58) em 7 das 10 execuções, enquanto o Gurobi terminou em 59. Em j3029\_8,
-nenhum dos dois chegou ao ótimo (80). Em j3025\_4 ocorre o inverso: o Gurobi prova o ótimo (81), e
+o RKO atingiu o ótimo (58) em 7 das 10 execuções, enquanto o Gurobi terminou em 59. Em j3025\_4 ocorre o inverso: o Gurobi prova o ótimo (81), e
 o RKO o atinge em apenas 2 das 10 execuções. A vantagem do método exato é a prova de otimalidade,
 obtida em 7 das 10 instâncias; além disso, o tempo do Gurobi inclui essa prova, enquanto o RKO
 depende de um ótimo conhecido para parar antes do limite. Sem essa informação, ele usaria os 10~s,
@@ -562,8 +552,7 @@ e a vantagem cairia de cerca de 100 para 25 vezes.
 é igual ou melhor que o Gurobi nas cinco instâncias e atinge o ótimo em j605\_4 e j6021\_4. Mesmo
 limitado a 50.000 cronogramas, o que leva menos de 1~s, o RKO supera o Gurobi em 3 das 5
 instâncias, com RPD médio de 3,83\%. A Figura~\ref{fig:tempo} resume a relação entre qualidade e
-tempo: a vantagem do método aproximado cresce com o tamanho da instância, como esperado para uma
-formulação cujo número de variáveis acompanha o produto entre atividades e horizonte.
+tempo: a vantagem do método aproximado cresce com o tamanho da instância.
 
 \begin{figure}[!tb]
 \centering
@@ -575,12 +564,10 @@ formulação cujo número de variáveis acompanha o produto entre atividades e h
 \subsection{Estratégia de busca e decodificador}
 \label{sec:res-busca}
 
-O algoritmo genético é a metaheurística mais tradicional para o RCPSP \cite{hartmann1998}, e o
-BRKGA já foi aplicado ao problema \cite{goncalves2011rcpsp}. Para separar o efeito da estratégia
+Para separar o efeito da estratégia
 de busca do efeito do decodificador, o GA e o BRKGA do próprio \textit{framework} foram executados
 isoladamente, com o mesmo decodificador, o mesmo número de \textit{threads} e os mesmos critérios
-de parada do RKO, com e sem o FBI. O GA avaliado é, portanto, um algoritmo genético de chaves
-aleatórias; o de lista de atividades é avaliado na Seção~\ref{sec:res-agl}. As diferenças foram avaliadas
+de parada do RKO, com e sem o FBI (o GA, portanto, usa chaves aleatórias). As diferenças foram avaliadas
 com testes não paramétricos \cite{derrac2011}: Friedman entre os três métodos, com as 15
 instâncias como blocos; Wilcoxon pareado com correção de Holm para os pares; e Mann-Whitney, sobre
 todas as execuções, para o efeito do FBI. A Tabela~\ref{tab:busca} apresenta os
@@ -614,10 +601,11 @@ estratégia seja superior.
 
 O fator de maior efeito é o decodificador. Com orçamento fixo, o FBI reduz o RPD médio de
 1,8--2,1\% para 0,7--0,8\% no J30 e de 9,1--10,4\% para 3,6--4,1\% no J60 ($p < 0{,}001$ nos três
-métodos). Com parada por tempo, o ganho se mantém no J60 (de 1,7--2,1\% para 0,9--1,0\%,
-$p < 0{,}01$ nos três métodos), embora o decodificador com FBI avalie cerca de cinco vezes menos
-cronogramas por segundo; no J30, a diferença só é significativa para o BRKGA. Com a mesma
-representação, portanto, o ganho veio da justificação, não da estratégia de busca.
+métodos), mas parte desse ganho vem das passagens extras do SSGS que o FBI executa dentro do mesmo
+orçamento. Com parada por tempo, que não tem esse viés, o ganho se mantém no J60 (de 1,7--2,1\%
+para 0,9--1,0\%, $p < 0{,}01$ nos três métodos), embora o decodificador com FBI avalie cerca de
+cinco vezes menos cronogramas por segundo; no J30, a diferença só é significativa para o BRKGA. Com
+a mesma representação, portanto, o ganho veio da justificação, não da estratégia de busca.
 
 \subsection{Lista de atividades $\times$ chaves aleatórias}
 \label{sec:res-agl}
@@ -642,44 +630,44 @@ Só SSGS    & 1,85 & 2,07 & 1,84 & \textbf{0,50} & 9,09 & 10,39 & 9,59 & \textbf
 Com o mesmo orçamento (Tabela~\ref{tab:agl}), o AGL com FBI obtém 0,29\% no J30 e 2,25\% no J60,
 contra 0,66--0,78\% e 3,63--4,10\% dos demais, e atinge o ótimo em 79 das 100 execuções do J30,
 contra 65 a 70. Nos pares, com correção de Holm, o AGL difere dos três sem FBI ($p \le 0{,}024$);
-com FBI, $p$ fica entre 0,056 e 0,066, no limite da significância. Mesmo sem FBI, o AGL (3,55\% no
-J60) supera os três métodos com FBI, o que concorda com \cite{hartmann1998}: a lista de atividades
-funciona melhor que as chaves aleatórias. Há duas ressalvas: só o AGL foi calibrado, e a comparação
-vale por cronogramas, não por tempo, pois o AGL em Python avalia cerca de 270 cronogramas por
+com FBI, $p$ fica entre 0,056 e 0,066, sem significância ao nível de 5\%. Mesmo sem FBI, o AGL
+(3,55\% no J60) tem desvio médio menor que os três métodos com FBI, o que é compatível com
+\cite{hartmann1998}. A comparação, porém, favorece o AGL em três pontos: só ele foi calibrado, sua
+população inicial inclui listas geradas por regras de prioridade, e ele não gasta orçamento com o
+conjunto de elite, que consome 22\% (J30) e 43\% (J60) do orçamento dos métodos de chaves
+aleatórias. A comparação também vale só por cronogramas: o AGL em Python avalia cerca de 270 por
 segundo com FBI, contra 90 mil do RKO em C++.
 
 \subsection{Todas as instâncias do J60}
 \label{sec:res-j60}
 
-Nas 480 instâncias do J60, o RPD médio com FBI foi de 0,55\% (GA), 0,58\% (RKO) e 0,60\% (BRKGA),
-e sem FBI, de 2,04\% a 2,34\% ($p < 0{,}001$). Com 480 blocos, o teste de Friedman aponta diferença
-entre os métodos ($p < 0{,}001$), mas 0,05 ponto percentual não tem relevância prática. Com FBI, o
+Nas 480 instâncias do J60, o RPD médio com FBI foi de 0,57\% (GA), 0,60\% (RKO) e 0,62\% (BRKGA),
+e sem FBI, de 2,07\% a 2,37\% ($p < 0{,}001$). A diferença entre métodos é significativa
+(Friedman, $p < 0{,}001$), mas de só 0,05 ponto percentual. Com FBI, o
 RPD é de cerca de 2\% com $RS = 0{,}2$ e 0,3\% com $RS = 0{,}5$, e todas as execuções com
-$RS \ge 0{,}7$ atingem o ótimo. Em 7 das 71 instâncias sem ótimo provado, as metaheurísticas
-superaram o CP-SAT.
+$RS \ge 0{,}7$ atingem o ótimo; em 7 instâncias, as metaheurísticas superaram o CP-SAT. Pela medida de \cite{kolisch2006} para o J60, o desvio em relação ao
+caminho crítico é de 11,7--11,8\%.
 
 % =============================================================================
 \section{Conclusões}
 \label{sec:conclusao}
 
-Este trabalho tratou o sequenciamento da produção de um lote de baterias para veículos elétricos
-como um RCPSP e comparou um modelo tempo-indexado, resolvido pelo Gurobi, com a metaheurística RKO
-em 15 instâncias de recurso escasso da PSPLIB. Para instâncias com 30 atividades, o modelo exato,
-com precedência desagregada e janelas de tempo, entrega soluções ótimas ou a uma unidade do ótimo
-e prova a otimalidade em 7 de 10 casos, ao custo de minutos. O RKO alcança a mesma qualidade em
-poucos segundos. Com 60 atividades, o solver não prova nenhum ótimo em 600~s e fica, em média, a
+Este trabalho tratou a produção de um lote de baterias como um RCPSP e comparou um modelo
+tempo-indexado com o RKO. Com 30 atividades, o modelo exato entrega soluções ótimas ou a uma unidade do ótimo
+e prova a otimalidade em 7 de 10 casos, em minutos; o RKO chega à mesma qualidade em segundos. Com 60 atividades, o solver não prova nenhum ótimo em 600~s e fica, em média, a
 5,2\% do ótimo, enquanto o RKO fica a 1,0\% em 30~s. Com chaves aleatórias, GA, BRKGA e RKO são
 equivalentes quando usam o FBI, e o FBI reduz o desvio em mais da metade sob orçamento fixo,
-também nas 480 instâncias do J60. A representação pesou ainda mais: o algoritmo genético com lista
-de atividades superou os três, mesmo sem FBI.
+também nas 480 instâncias do J60. O AGL obteve os menores desvios, mas sem
+significância com FBI e numa comparação que o favorece.
 
-O estudo tem limitações. As instâncias são genéricas e não descrevem uma fábrica real; o conjunto
-do método exato é pequeno (15 instâncias); só o AGL teve os parâmetros calibrados, e sua
-implementação em Python impede a comparação por tempo; e os tempos referem-se a uma única máquina,
-com o RKO interrompido ao atingir o ótimo conhecido.
+Limitações: as instâncias são genéricas e não descrevem uma fábrica real; o conjunto
+do método exato é pequeno (15 instâncias); o orçamento conta chamadas ao decodificador, e não
+passagens do SSGS; só o AGL teve os parâmetros calibrados, e sua implementação em Python impede a
+comparação por tempo; e os tempos referem-se a uma única máquina, com o RKO interrompido ao atingir
+o ótimo conhecido.
 Como trabalhos futuros, pretende-se construir instâncias a partir de dados de uma linha de
 produção de baterias, incluindo múltiplos lotes e os longos tempos de formação e envelhecimento;
-calibrar o RKO, inclusive com o ajuste \textit{online} do \textit{framework}; implementar o AGL em C++, para compará-lo também em tempo; ampliar os
+calibrar o RKO; implementar o AGL em C++, para compará-lo também em tempo; ampliar os
 experimentos para o J120; e usar os limitantes
 do modelo exato em conjunto com as soluções da metaheurística.
 
