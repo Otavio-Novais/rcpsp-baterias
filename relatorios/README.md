@@ -11,7 +11,7 @@ Entregas da disciplina, uma pasta por etapa. Para a apresentação e o artigo, o
 | 5 | [Método exato](etapa5/etapa5-metodo-exato.pdf) | PLIM tempo-indexado no Gurobi (600 s) nas 10 instâncias J30: ótimos provados, gap, limitantes | LaTeX |
 | 6 | [Exato × metaheurística](etapa6/etapa6-exato-x-metaheuristica.pdf) | RKO × Gurobi no J30 e J60; GA × BRKGA × RKO, com e sem FBI; testes estatísticos | LaTeX + `gera_tabela.py` |
 | 5 e 6 | [**Relatório consolidado**](etapas5e6/etapas5e6-consolidado.pdf) | Etapas 5 e 6 reunidas, com os gráficos de `graficos/` | LaTeX |
-| 7 | [Apresentação](etapa7/etapa7-apresentacao.pptx) | 15 slides (13 + 2 de apêndice), com notas do apresentador e as fontes Barlow embutidas; gráficos de `graficos/slides/` | só PPTX |
+| 7 | Apresentação: [PPTX](etapa7/etapa7-apresentacao.pptx) · [PDF](etapa7/etapa7-apresentacao.pdf) | 15 slides (13 + 2 de apêndice); o PPTX tem as notas do apresentador e as fontes Barlow embutidas; gráficos de `graficos/slides/` | PPTX e PDF exportados da apresentação |
 | 8 | [Artigo no formato SBPO](etapa8/artigo.pdf) | O artigo revisado: exato × RKO, busca × decodificador, AG da Etapa 4 e o J60 completo | LaTeX |
 
 O que mudou entre a proposta (Etapa 4) e o que foi implementado, e as fórmulas usadas na comparação, estão em [docs/metodologia.md](../docs/metodologia.md).
