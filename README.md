@@ -134,7 +134,7 @@ Argumentos do RKO, opções de compilação do decoder, formato dos cenários e 
 | 4 | Proposta de solução | [entregue](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) |
 | 5 | Resultados do método exato | [entregue](relatorios/etapa5/etapa5-metodo-exato.pdf) |
 | 6 | Exato × metaheurística | [entregue](relatorios/etapa6/etapa6-exato-x-metaheuristica.pdf) |
-| 7 | Apresentação do artigo (15 min) | [entregue](relatorios/etapa7/etapa7-apresentacao.pptx) |
+| 7 | Apresentação do artigo (15 min) | [entregue](relatorios/etapa7/etapa7-apresentacao.pptx) · [slides on-line](https://otavio-novais.github.io/rcpsp-baterias/) |
 | 8 | Artigo no formato SBPO | [entregue](relatorios/etapa8/artigo.pdf) |
 
 ## Créditos e licenças
