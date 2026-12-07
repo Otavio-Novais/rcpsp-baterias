@@ -35,22 +35,27 @@ Um cronograma = uma chamada ao decodificador. Com FBI, cada chamada faz em médi
 - **J60 completo:** nas 480 instâncias (10 execuções, 50.000 cronogramas), usando como referência a melhor solução conhecida, GA, RKO e BRKGA ficam a 0,57%, 0,60% e 0,62% com FBI e a 2,1–2,4% sem FBI; com RS 0,7 e 1,0, todos chegam ao ótimo ([`results/analise_j60_completo.md`](results/analise_j60_completo.md)).
 
 <p align="center">
-  <img src="graficos/fig2_qualidade_tempo.png" width="70%" alt="Qualidade × tempo: Gurobi e RKO no J30 e J60">
+  <img src="graficos/slides/fig_slide_qualidade_tempo.png" width="85%" alt="RPD médio × tempo médio por execução (escala log): Gurobi 600 s, RKO por tempo e RKO com 50.000 chamadas, no J30 e no J60; marcadores tracejados indicam o tempo do RKO sem parar no ótimo (até 10 s e até 30 s)">
+</p>
+
+<p align="center">
+  <img src="graficos/slides/fig_slide_busca.png" width="85%" alt="RPD médio de GA, BRKGA e RKO, com e sem FBI, por tempo (10 s / 30 s) e com 50.000 chamadas ao decodificador, com a média de cada instância e o p do teste de Friedman">
 </p>
 
 <details>
 <summary>Mais gráficos</summary>
 
-| | |
-|---|---|
-| ![RPD por instância](graficos/fig1_exato_rko.png) | ![Estratégias de busca](graficos/fig3_estrategias_busca.png) |
-| RPD por instância: Gurobi × RKO | GA × BRKGA × RKO, com e sem FBI |
+![RPD por instância: Gurobi e RKO no J30 e no J60](graficos/slides/fig_slide_instancias.png)
 
-![Gap do Gurobi](graficos/fig4_gap_gurobi.png)
+![Divisão do orçamento de 50.000 chamadas entre conjunto de elite e busca, no J30 e no J60](graficos/slides/fig_slide_orcamento.png)
+
+![Gap do Gurobi: relaxação linear, limitante inferior e Cmax de cada instância](graficos/fig4_gap_gurobi.png)
 
 </details>
 
-Relatórios completos: [Etapas 5 e 6 — consolidado](relatorios/etapas5e6/etapas5e6-consolidado.pdf) · [Etapa 4 — proposta](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) · [todas as etapas](relatorios/README.md) · [critérios e fórmulas](docs/metodologia.md) · [análise estatística](results/analise_metaheuristicas_b50000.md)
+Artigo e apresentação: [artigo (Etapa 8)](relatorios/etapa8/artigo.pdf) · [slides on-line](https://otavio-novais.github.io/rcpsp-baterias/) · [PPTX](relatorios/etapa7/etapa7-apresentacao.pptx) · [PDF dos slides](relatorios/etapa7/etapa7-apresentacao.pdf)
+
+Relatórios anteriores: [Etapas 5 e 6 — consolidado](relatorios/etapas5e6/etapas5e6-consolidado.pdf) · [Etapa 4 — proposta](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) · [todas as etapas](relatorios/README.md) · [critérios e fórmulas](docs/metodologia.md) · [análise estatística](results/analise_metaheuristicas_b50000.md)
 
 ## Abordagem
 
