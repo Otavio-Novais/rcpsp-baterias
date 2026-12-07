@@ -33,7 +33,7 @@ O artigo modela o mesmo problema como PLIM, resolve com MPL e GLPK, compara dois
 |---|---|---|
 | Dados | dois cenários produtivos | 15 instâncias de referência PSPLIB (J30 e J60), com ótimo conhecido |
 | Método exato | PLIM (MPL + GLPK) | PLIM tempo-indexado reforçado (precedência desagregada, janelas, MIP start) no Gurobi |
-| Método aproximado | — | RKO, GA e BRKGA com decoder SSGS + FBI |
+| Método aproximado | — | RKO, GA e BRKGA com decoder SSGS + FBI; depois, o AG próprio da proposta (lista de atividades, `tools/ga_proprio.py`) |
 | Análise | comparação entre os cenários | qualidade × tempo, testes estatísticos e o efeito do tamanho da instância |
 
 **Por que essa estratégia de solução.** O grupo começou pelo AG próprio da proposta (Etapa 4). Por sugestão do professor, passou a aplicar outras estratégias (RKO e BRKGA). A escolha do RKO como base teve dois motivos:
@@ -41,6 +41,8 @@ O artigo modela o mesmo problema como PLIM, resolve com MPL e GLPK, compara dois
 - como todas as metaheurísticas usam a mesma representação e o mesmo decoder, dá para comparar GA × BRKGA × RKO isolando o efeito da estratégia de busca.
 
 Esse desenho levou ao resultado de que o decoder (FBI) pesa mais do que a estratégia de busca.
+
+**E o AG próprio?** Foi implementado depois (07/12), fiel à Etapa 4 e calibrado como a proposta previa (venceu população 30 e mutação 0,10). Com o mesmo orçamento de 50.000 cronogramas, ele é o melhor método: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO; sem FBI, 3,55% no J60, melhor que os três com FBI ([`results/analise_ag4.md`](../results/analise_ag4.md)). O RKO continua o método principal por ser rápido (C++, ~90 mil cronogramas/s, contra ~270/s do AG em Python) e por ter vindo antes no projeto. Ressalva: só o AG foi calibrado.
 
 ## 2. Qual o objetivo do projeto?
 
@@ -118,9 +120,9 @@ O número de variáveis acompanha *atividades × horizonte*. No J60, o exato pas
   - um único lote;
   - sem falhas de máquina, tempos de transporte ou incerteza de demanda.
 - **Ressalvas dos experimentos** (consolidado, "Limitações"):
-  - só 15 instâncias, todas de recurso escasso;
+  - só 15 instâncias no método exato, todas de recurso escasso (as metaheurísticas rodaram também nas 480 do J60);
   - sem J90 nem J120;
-  - parâmetros sem calibração;
+  - RKO, GA e BRKGA sem calibração (só o AG próprio foi calibrado);
   - tempos medidos numa só máquina.
 - **Ponto específico das baterias:** as durações vão de minutos (operações mecânicas) a semanas (*aging*). No modelo tempo-indexado, a unidade de tempo define o horizonte $`H`$, e portanto o número de binárias. Não testamos instâncias com essa característica.
 
@@ -132,12 +134,14 @@ O número de variáveis acompanha *atividades × horizonte*. No J60, o exato pas
 - **J30:** o exato prova o ótimo em 7 de 10 instâncias, em minutos. Quando falha, a solução é boa e o que falta é a prova.
 - **J60:** o exato não prova nenhum ótimo em 600 s (RPD médio de 5,2%). O RKO obtém 1,0% em 24 s.
 - **Metaheurística:** com o mesmo decodificador, GA, BRKGA e RKO são equivalentes. O que decide a qualidade é o **FBI** no decodificador: no J60, o RPD cai de 9–10% para cerca de 4% com 50.000 cronogramas.
+- **Representação:** o AG da proposta, com lista de atividades, supera os três de chaves aleatórias com o mesmo orçamento, mesmo sem FBI (Hartmann, 1998).
+- **J60 completo:** nas 480 instâncias, GA, RKO e BRKGA ficam a 0,55%, 0,58% e 0,60% do ótimo com FBI (2,0–2,3% sem); a diferença é significativa, mas pequena ([`results/analise_j60_completo.md`](../results/analise_j60_completo.md)).
 - **Os dois métodos são complementares:** o RKO para boas soluções rápidas, o exato para certificar o ótimo em instâncias pequenas.
 
 **Próximos passos** (reunidos das fontes):
 1. **Combinar os métodos:** usar a solução do RKO como horizonte $`H`$ e solução inicial do Gurobi. Isso estreita as janelas, reduz as binárias e pode tornar o J60 tratável (consolidado, §7).
-2. **Instâncias maiores:** J90 e J120, além das fáceis ($`RS \ge 0{,}7`$) (limitações).
-3. **Calibrar os parâmetros** para o orçamento de 50.000 cronogramas (limitações).
+2. **Instâncias maiores:** J90 e J120 (o J60 completo, com as fáceis de $`RS \ge 0{,}7`$, já foi feito).
+3. **Calibrar o RKO** para o orçamento de 50.000 cronogramas e **reescrever o AG próprio em C++**, para comparar também em tempo.
 4. **Descobrir qual metaheurística encontra o melhor:** em cerca de metade das execuções do J30, o melhor sai do pool inicial ([guia-de-estudo.md](guia-de-estudo.md), "Ideias de experimento").
 5. **Aproximar da fábrica:** durações estocásticas, vários lotes, falhas de máquina e dados reais (escopo da Etapa 1).
 
@@ -147,5 +151,6 @@ O número de variáveis acompanha *atividades × horizonte*. No J60, o exato pas
 
 - [x] **Pergunta 1:** origem da ideia (artigo do SBPO 2025, sugerido pelo professor) e motivo da troca do AG próprio pelo RKO.
 - [x] **Pergunta 5:** resposta ajustada para "promissor, mas não validado".
+- [x] AG próprio (Etapa 4) implementado e J60 completo rodados; slides atualizados (slide "Lista de atividades × chaves aleatórias").
 - [ ] Etapa 7 (apresentação) ainda pendente: usar este documento como base dos slides.
 - [ ] Declarar no artigo o α = 0,05 e a parada ao atingir o ótimo ([metodologia.md](metodologia.md)).

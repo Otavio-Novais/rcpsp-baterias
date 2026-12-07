@@ -17,6 +17,8 @@ Roteiro para entender o projeto na ordem em que ele foi feito. Cada fase traz o 
 | *(main)* | `22b5945` | Publicação: README, licença, docs, relatórios 1–4 | 02/12 |
 | *(main)* | `63cd2a9` | Scripts da rodada do J60 completo (480 instâncias) | 02/12 |
 | *(main)* | `7cc6ac6` | AG da Etapa 4 (`tools/ga_proprio.py`), calibração e rodada noturna | 02/12 |
+| *(main)* | `1e600aa` | Resultados da rodada noturna: AG4 e J60 completo | 07/12 |
+| *(main)* | `e756338` | README, metodologia e notas técnicas com o AG4 e o J60 completo | 07/12 |
 
 As tags seguem a **ordem cronológica**, não o tema. Os primeiros experimentos com metaheurísticas (`dad7914`, `970a84e`, `8c31d3d`) caíram dentro do intervalo `base-rko..etapa5`, porque foram feitos em paralelo com o relatório da Etapa 5. Os nomes de arquivo antigos também valem nas tags: lá, o relatório ainda se chama `relatorios/etapa5/etapa5.pdf`.
 
@@ -158,12 +160,14 @@ print(stats.friedmanchisquare(*[[by[m][i] for i in insts] for m in ("GA", "BRKGA
 
 README, licença MIT, `docs/` e os relatórios 1–4. Não há código novo. **Ler:** [README](../README.md) e [relatorios/README.md](../relatorios/README.md).
 
-## Fase 6: AG da Etapa 4 e rodadas extras (`22b5945..main`, 02/12)
+## Fase 6: AG da Etapa 4 e rodadas extras (`22b5945..main`, 02/12–07/12)
 
 | Commit na `main` | Na `estudo` | O que fez |
 |---|---|---|
 | `63cd2a9` | `5e06d73` | Rodada do J60 completo: conjunto `j60_completo` (480 instâncias), opção `--first`, desvio em relação ao CPM e `stats_mh.py` com um só conjunto |
 | `7cc6ac6` | `c7e8d3e` | **AG da Etapa 4** em `tools/ga_proprio.py`, calibração, `tools/rodada_ag4.sh` e comparação com GA, BRKGA e RKO |
+| `1e600aa` | `ff14356` | Resultados da noite de 06–07/12: `results/ag4_20261207_*`, `results/mh_20261207_*` e as duas análises |
+| `e756338` | `fef557a` | README, `metodologia.md` (seção 4) e `notas-tecnicas.md` atualizados |
 
 **Por que esta fase existe.** O AG próprio da proposta nunca tinha sido implementado: o "GA" da Etapa 6 é o do framework RKO, com chaves aleatórias. Implementá-lo fecha a diferença entre proposta e implementação e permite testar uma pergunta nova: a **representação** (lista de atividades × chaves aleatórias) importa? Hartmann (1998), a referência da Etapa 4, concluiu que a lista de atividades funciona melhor.
 
@@ -172,11 +176,11 @@ README, licença MIT, `docs/` e os relatórios 1–4. Não há código novo. **L
 | Componente (Etapa 4) | Valor | Onde está |
 |---|---|---|
 | Lista de atividades decodificada pelo SSGS | — | `AG.evaluate` → `heuristics.ssgs` |
-| População inicial: LFT, MTS, GRPW, maior duração + listas aleatórias | 50 | `AG.run`, `AG.random_list` |
+| População inicial: LFT, MTS, GRPW, maior duração + listas aleatórias | 50 (calibrada: 30) | `AG.run`, `AG.random_list` |
 | Aptidão 1/(1+Cmax) | — | comparação direta por Cmax (mesma ordem) |
 | Torneio | m = 3 | `AG.tournament` |
 | Cruzamento de um ponto, dois filhos | pc = 0,9 | `AG.crossover` |
-| Mutação por reinserção entre a última predecessora e a primeira sucessora | pm = 0,05 | `AG.mutate` |
+| Mutação por reinserção entre a última predecessora e a primeira sucessora | pm = 0,05 (calibrada: 0,10) | `AG.mutate` |
 | Elitismo | 1 | `nxt = [elite]` em `AG.run` |
 | FBI opcional no melhor de cada geração | — | `AG.fbi_on_best` (`--fbi melhor`) |
 | Calibração: população {30, 50, 100} × pm {0,02; 0,05; 0,10} | 5.000 cronogramas | `calibrate` (`--calibrar`) |
@@ -216,7 +220,20 @@ python3 tools/ga_proprio.py --calibrar --runs 2      # calibração reduzida (~4
 ```
 Cada comando cria uma pasta `results/ag4_<data>_...`, cujo caminho aparece no fim da saída. Apague essas pastas depois, para não confundi-las com a rodada real.
 
-**Resultados:** a rodada da noite de 02/12 gera `results/analise_ag4.md` (GA × BRKGA × RKO × AG4) e `results/analise_j60_completo.md`.
+**Resultados da noite de 06–07/12** (`results/analise_ag4.md` e `results/analise_j60_completo.md`)
+- **Calibração:** venceu população 30 e pm 0,10. Como 0,10 é o maior valor da grade, uma mutação maior poderia ser ainda melhor.
+- **AG4 × GA × BRKGA × RKO** (15 instâncias, 50.000 cronogramas):
+
+  | RPD médio | GA | BRKGA | RKO | AG4 |
+  |---|---|---|---|---|
+  | J30 com FBI | 0,74% | 0,66% | 0,78% | **0,29%** |
+  | J60 com FBI | 3,63% | 4,10% | 3,83% | **2,25%** |
+  | J60 sem FBI | 9,09% | 10,39% | 9,59% | **3,55%** |
+
+  Friedman com os 4 métodos: p = 0,007. Wilcoxon + Holm, AG4 × cada um: 0,018–0,024 sem FBI e 0,056–0,066 com FBI (no limite). Proposta fiel (5.000 cronogramas, FBI no melhor): 0,98% no J30 e 5,38% no J60.
+- **Leitura:** a representação pesa: sem FBI, o AG4 supera os três com FBI. Dentro das chaves aleatórias, o decoder continua pesando mais que a busca. Ressalvas: só o AG4 foi calibrado, e ele faz ~270 cronogramas/s (Python) contra ~90 mil/s do RKO.
+- **J60 completo** (480 × 10, 50.000 cronogramas): GA 0,55%, RKO 0,58%, BRKGA 0,60% com FBI; 2,04–2,34% sem FBI. Com 480 blocos tudo é significativo (p < 0,001), mas a diferença é pequena. RS 0,7 e 1,0: RPD 0%. Em 7 das 71 instâncias sem prova, as metaheurísticas ficaram abaixo da solução do CP-SAT (RPD negativo).
+- **Os resultados anteriores não mudaram:** as rodadas de 03/11 foram reaproveitadas como estão, e os números de GA, BRKGA e RKO na `analise_ag4.md` são os mesmos da Etapa 6.
 
 ---
 
