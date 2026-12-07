@@ -117,6 +117,7 @@ bash tools/rodada_j60_completo.sh    # GA × BRKGA × RKO nas 480 instâncias J6
 
 # Figuras
 python3 graficos/gera_graficos.py
+python3 graficos/slides/gera_graficos_slides.py   # gráficos dos slides (fontes Barlow: BARLOW_DIR=<pasta com os .ttf>)
 ```
 
 No macOS, o clang da Apple não traz OpenMP: use `brew install gcc` e `make CCC=g++-14`. No Windows, use o WSL.
