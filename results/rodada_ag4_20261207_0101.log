@@ -1,0 +1,190 @@
+== inicio seg 07 dez 2026 01:01:15 -03
+calibracao: 9 combinacoes x 3 instancias x 10 execucoes, 5.000 cronogramas, FBI melhor
+  populacao  30, pm 0.02: makespan medio 103.13
+  populacao  30, pm 0.05: makespan medio 102.43
+  populacao  30, pm 0.10: makespan medio 102.03
+  populacao  50, pm 0.02: makespan medio 103.20
+  populacao  50, pm 0.05: makespan medio 102.63
+  populacao  50, pm 0.10: makespan medio 102.17
+  populacao 100, pm 0.02: makespan medio 102.73
+  populacao 100, pm 0.05: makespan medio 102.50
+  populacao 100, pm 0.10: makespan medio 102.27
+escolhido: populacao 30, pm 0.1 -> /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0101_calibracao/escolha.txt
+== parametros calibrados: populacao 30, pm 0.1 (results/ag4_20261207_0101_calibracao)
+AG4: 150 execucoes, orcamento 5000, FBI melhor, 4 processos
+[     0s] RCPSP/j30/J30_1_1.dzn: melhor 43
+[     6s] RCPSP/j30/J30_9_2.dzn: melhor 92
+[    12s] RCPSP/j30/J30_13_1.dzn: melhor 59
+[    16s] RCPSP/j30/J30_25_4.dzn: melhor 81
+[    23s] RCPSP/j30/J30_29_8.dzn: melhor 81
+[    23s] RCPSP/j30/J30_37_7.dzn: melhor 92
+[    29s] RCPSP/j30/J30_41_10.dzn: melhor 99
+[    29s] RCPSP/j30/J30_45_6.dzn: melhor 129
+[    31s] RCPSP/j30/J30_14_2.dzn: melhor 53
+[    36s] RCPSP/j30/J30_30_2.dzn: melhor 68
+[    48s] RCPSP/j60/J60_5_4.dzn: melhor 74
+[    59s] RCPSP/j60/J60_9_4.dzn: melhor 90
+[    70s] RCPSP/j60/J60_21_4.dzn: melhor 98
+[    78s] RCPSP/j60/J60_37_2.dzn: melhor 95
+[    91s] RCPSP/j60/J60_41_7.dzn: melhor 138
+15 linhas -> /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0103_b5000_melhor/summary.csv
+J30_13_1.dzn   AG4      ref=58 best=59 mean=59.7 RPDmed=2.93% hits=0/10 sched_to_best=2228 t_best=0.995s
+J30_14_2.dzn   AG4      ref=53 best=53 mean=53.3 RPDmed=0.57% hits=7/10 sched_to_best=1068 t_best=0.387s
+J30_1_1.dzn    AG4      ref=43 best=43 mean=43 RPDmed=0.0% hits=10/10 sched_to_best=96 t_best=0.02s
+J30_25_4.dzn   AG4      ref=81 best=81 mean=81.9 RPDmed=1.11% hits=3/10 sched_to_best=1197 t_best=0.564s
+J30_29_8.dzn   AG4      ref=80 best=81 mean=81.6 RPDmed=2.0% hits=0/10 sched_to_best=1433 t_best=0.805s
+J30_30_2.dzn   AG4      ref=68 best=68 mean=68.6 RPDmed=0.88% hits=4/10 sched_to_best=2325 t_best=0.912s
+J30_37_7.dzn   AG4      ref=92 best=92 mean=92 RPDmed=0.0% hits=10/10 sched_to_best=207 t_best=0.084s
+J30_41_10.dzn  AG4      ref=99 best=99 mean=99.8 RPDmed=0.81% hits=2/10 sched_to_best=184 t_best=0.099s
+J30_45_6.dzn   AG4      ref=129 best=129 mean=129 RPDmed=0.0% hits=10/10 sched_to_best=487 t_best=0.284s
+J30_9_2.dzn    AG4      ref=92 best=92 mean=93.4 RPDmed=1.52% hits=3/10 sched_to_best=693 t_best=0.321s
+J60_21_4.dzn   AG4      ref=95 best=98 mean=99.6 RPDmed=4.84% hits=0/10 sched_to_best=1423 t_best=1.236s
+J60_37_2.dzn   AG4      ref=95 best=95 mean=97.2 RPDmed=2.32% hits=3/10 sched_to_best=2229 t_best=1.759s
+J60_41_7.dzn   AG4      ref=132 best=138 mean=140.9 RPDmed=6.74% hits=0/10 sched_to_best=2491 t_best=2.603s
+J60_5_4.dzn    AG4      ref=72 best=74 mean=76.3 RPDmed=5.97% hits=0/10 sched_to_best=1543 t_best=1.372s
+J60_9_4.dzn    AG4      ref=87 best=90 mean=93.1 RPDmed=7.01% hits=0/10 sched_to_best=2621 t_best=2.512s
+
+resultados em /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0103_b5000_melhor (tempo total 1.5 min)
+AG4: 150 execucoes, orcamento 50000, FBI melhor, 4 processos
+[     0s] RCPSP/j30/J30_1_1.dzn: melhor 43
+[    50s] RCPSP/j30/J30_9_2.dzn: melhor 92
+[   102s] RCPSP/j30/J30_13_1.dzn: melhor 58
+[   139s] RCPSP/j30/J30_25_4.dzn: melhor 81
+[   204s] RCPSP/j30/J30_29_8.dzn: melhor 81
+[   204s] RCPSP/j30/J30_37_7.dzn: melhor 92
+[   247s] RCPSP/j30/J30_41_10.dzn: melhor 99
+[   247s] RCPSP/j30/J30_45_6.dzn: melhor 129
+[   247s] RCPSP/j30/J30_14_2.dzn: melhor 53
+[   283s] RCPSP/j30/J30_30_2.dzn: melhor 68
+[   395s] RCPSP/j60/J60_5_4.dzn: melhor 73
+[   516s] RCPSP/j60/J60_9_4.dzn: melhor 90
+[   622s] RCPSP/j60/J60_21_4.dzn: melhor 97
+[   670s] RCPSP/j60/J60_37_2.dzn: melhor 95
+[   800s] RCPSP/j60/J60_41_7.dzn: melhor 134
+15 linhas -> /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0104_b50000_melhor/summary.csv
+J30_13_1.dzn   AG4      ref=58 best=58 mean=59.4 RPDmed=2.41% hits=1/10 sched_to_best=3358 t_best=1.587s
+J30_14_2.dzn   AG4      ref=53 best=53 mean=53 RPDmed=0.0% hits=10/10 sched_to_best=6118 t_best=2.239s
+J30_1_1.dzn    AG4      ref=43 best=43 mean=43 RPDmed=0.0% hits=10/10 sched_to_best=96 t_best=0.024s
+J30_25_4.dzn   AG4      ref=81 best=81 mean=81.5 RPDmed=0.62% hits=5/10 sched_to_best=6056 t_best=2.933s
+J30_29_8.dzn   AG4      ref=80 best=81 mean=81.2 RPDmed=1.5% hits=0/10 sched_to_best=7144 t_best=3.939s
+J30_30_2.dzn   AG4      ref=68 best=68 mean=68.5 RPDmed=0.74% hits=5/10 sched_to_best=4894 t_best=1.936s
+J30_37_7.dzn   AG4      ref=92 best=92 mean=92 RPDmed=0.0% hits=10/10 sched_to_best=207 t_best=0.082s
+J30_41_10.dzn  AG4      ref=99 best=99 mean=99.6 RPDmed=0.61% hits=4/10 sched_to_best=1510 t_best=0.743s
+J30_45_6.dzn   AG4      ref=129 best=129 mean=129 RPDmed=0.0% hits=10/10 sched_to_best=487 t_best=0.291s
+J30_9_2.dzn    AG4      ref=92 best=92 mean=92.8 RPDmed=0.87% hits=6/10 sched_to_best=9494 t_best=4.792s
+J60_21_4.dzn   AG4      ref=95 best=97 mean=98 RPDmed=3.16% hits=0/10 sched_to_best=19067 t_best=16.31s
+J60_37_2.dzn   AG4      ref=95 best=95 mean=95.9 RPDmed=0.95% hits=6/10 sched_to_best=17430 t_best=13.627s
+J60_41_7.dzn   AG4      ref=132 best=134 mean=138.8 RPDmed=5.15% hits=0/10 sched_to_best=14354 t_best=14.6s
+J60_5_4.dzn    AG4      ref=72 best=73 mean=75 RPDmed=4.17% hits=0/10 sched_to_best=10720 t_best=9.213s
+J60_9_4.dzn    AG4      ref=87 best=90 mean=91.8 RPDmed=5.52% hits=0/10 sched_to_best=11084 t_best=10.822s
+
+resultados em /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0104_b50000_melhor (tempo total 13.3 min)
+AG4: 150 execucoes, orcamento 50000, FBI todos, 4 processos
+[     0s] RCPSP/j30/J30_1_1.dzn: melhor 43
+[   123s] RCPSP/j30/J30_9_2.dzn: melhor 92
+[   231s] RCPSP/j30/J30_13_1.dzn: melhor 58
+[   366s] RCPSP/j30/J30_25_4.dzn: melhor 81
+[   741s] RCPSP/j30/J30_29_8.dzn: melhor 81
+[   741s] RCPSP/j30/J30_37_7.dzn: melhor 92
+[   741s] RCPSP/j30/J30_41_10.dzn: melhor 99
+[   741s] RCPSP/j30/J30_45_6.dzn: melhor 129
+[   741s] RCPSP/j30/J30_14_2.dzn: melhor 53
+[   839s] RCPSP/j30/J30_30_2.dzn: melhor 68
+[  1464s] RCPSP/j60/J60_5_4.dzn: melhor 73
+[  2075s] RCPSP/j60/J60_9_4.dzn: melhor 88
+[  2576s] RCPSP/j60/J60_21_4.dzn: melhor 95
+[  3051s] RCPSP/j60/J60_37_2.dzn: melhor 96
+[  3597s] RCPSP/j60/J60_41_7.dzn: melhor 132
+15 linhas -> /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0118_b50000_todos/summary.csv
+J30_13_1.dzn   AG4      ref=58 best=58 mean=58.3 RPDmed=0.52% hits=7/10 sched_to_best=6317 t_best=13.837s
+J30_14_2.dzn   AG4      ref=53 best=53 mean=53 RPDmed=0.0% hits=10/10 sched_to_best=107 t_best=0.195s
+J30_1_1.dzn    AG4      ref=43 best=43 mean=43 RPDmed=0.0% hits=10/10 sched_to_best=28 t_best=0.027s
+J30_25_4.dzn   AG4      ref=81 best=81 mean=81.4 RPDmed=0.49% hits=6/10 sched_to_best=5400 t_best=11.633s
+J30_29_8.dzn   AG4      ref=80 best=81 mean=81 RPDmed=1.25% hits=0/10 sched_to_best=6815 t_best=17.749s
+J30_30_2.dzn   AG4      ref=68 best=68 mean=68.3 RPDmed=0.44% hits=7/10 sched_to_best=6036 t_best=12.34s
+J30_37_7.dzn   AG4      ref=92 best=92 mean=92 RPDmed=0.0% hits=10/10 sched_to_best=70 t_best=0.117s
+J30_41_10.dzn  AG4      ref=99 best=99 mean=99 RPDmed=0.0% hits=10/10 sched_to_best=2100 t_best=4.873s
+J30_45_6.dzn   AG4      ref=129 best=129 mean=129 RPDmed=0.0% hits=10/10 sched_to_best=170 t_best=0.46s
+J30_9_2.dzn    AG4      ref=92 best=92 mean=92.2 RPDmed=0.22% hits=9/10 sched_to_best=12623 t_best=30.854s
+J60_21_4.dzn   AG4      ref=95 best=95 mean=97.7 RPDmed=2.84% hits=1/10 sched_to_best=7636 t_best=32.824s
+J60_37_2.dzn   AG4      ref=95 best=96 mean=96.7 RPDmed=1.79% hits=0/10 sched_to_best=5697 t_best=22.068s
+J60_41_7.dzn   AG4      ref=132 best=132 mean=135.2 RPDmed=2.42% hits=2/10 sched_to_best=9978 t_best=51.374s
+J60_5_4.dzn    AG4      ref=72 best=73 mean=73.1 RPDmed=1.53% hits=0/10 sched_to_best=8555 t_best=37.398s
+J60_9_4.dzn    AG4      ref=87 best=88 mean=89.3 RPDmed=2.64% hits=0/10 sched_to_best=12997 t_best=68.264s
+
+resultados em /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0118_b50000_todos (tempo total 60.0 min)
+AG4: 150 execucoes, orcamento 50000, FBI nenhum, 4 processos
+[     0s] RCPSP/j30/J30_1_1.dzn: melhor 43
+[    45s] RCPSP/j30/J30_9_2.dzn: melhor 92
+[    73s] RCPSP/j30/J30_13_1.dzn: melhor 58
+[    84s] RCPSP/j30/J30_25_4.dzn: melhor 81
+[   151s] RCPSP/j30/J30_29_8.dzn: melhor 81
+[   151s] RCPSP/j30/J30_37_7.dzn: melhor 92
+[   191s] RCPSP/j30/J30_41_10.dzn: melhor 99
+[   191s] RCPSP/j30/J30_45_6.dzn: melhor 129
+[   192s] RCPSP/j30/J30_14_2.dzn: melhor 53
+[   210s] RCPSP/j30/J30_30_2.dzn: melhor 68
+[   321s] RCPSP/j60/J60_5_4.dzn: melhor 73
+[   429s] RCPSP/j60/J60_9_4.dzn: melhor 90
+[   531s] RCPSP/j60/J60_21_4.dzn: melhor 97
+[   572s] RCPSP/j60/J60_37_2.dzn: melhor 95
+[   686s] RCPSP/j60/J60_41_7.dzn: melhor 134
+15 linhas -> /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0218_b50000_nenhum/summary.csv
+J30_13_1.dzn   AG4      ref=58 best=58 mean=59.1 RPDmed=1.9% hits=5/10 sched_to_best=6128 t_best=2.514s
+J30_14_2.dzn   AG4      ref=53 best=53 mean=53 RPDmed=0.0% hits=10/10 sched_to_best=9930 t_best=3.318s
+J30_1_1.dzn    AG4      ref=43 best=43 mean=43 RPDmed=0.0% hits=10/10 sched_to_best=101 t_best=0.02s
+J30_25_4.dzn   AG4      ref=81 best=81 mean=81.1 RPDmed=0.12% hits=9/10 sched_to_best=7696 t_best=3.374s
+J30_29_8.dzn   AG4      ref=80 best=81 mean=81 RPDmed=1.25% hits=0/10 sched_to_best=8736 t_best=4.551s
+J30_30_2.dzn   AG4      ref=68 best=68 mean=68.2 RPDmed=0.29% hits=8/10 sched_to_best=6210 t_best=2.265s
+J30_37_7.dzn   AG4      ref=92 best=92 mean=92 RPDmed=0.0% hits=10/10 sched_to_best=229 t_best=0.085s
+J30_41_10.dzn  AG4      ref=99 best=99 mean=99.6 RPDmed=0.61% hits=4/10 sched_to_best=4598 t_best=2.091s
+J30_45_6.dzn   AG4      ref=129 best=129 mean=129 RPDmed=0.0% hits=10/10 sched_to_best=453 t_best=0.252s
+J30_9_2.dzn    AG4      ref=92 best=92 mean=92.8 RPDmed=0.87% hits=6/10 sched_to_best=9199 t_best=4.249s
+J60_21_4.dzn   AG4      ref=95 best=97 mean=98.9 RPDmed=4.11% hits=0/10 sched_to_best=14080 t_best=11.382s
+J60_37_2.dzn   AG4      ref=95 best=95 mean=95.2 RPDmed=0.21% hits=9/10 sched_to_best=16989 t_best=12.189s
+J60_41_7.dzn   AG4      ref=132 best=134 mean=137.1 RPDmed=3.86% hits=0/10 sched_to_best=17458 t_best=17.208s
+J60_5_4.dzn    AG4      ref=72 best=73 mean=75.4 RPDmed=4.72% hits=0/10 sched_to_best=26959 t_best=22.024s
+J60_9_4.dzn    AG4      ref=87 best=90 mean=91.2 RPDmed=4.83% hits=0/10 sched_to_best=9856 t_best=8.825s
+
+resultados em /home/otavio/repos/rcpsp-baterias/results/ag4_20261207_0218_b50000_nenhum (tempo total 11.4 min)
+== analise: results/mh_20261103_0825_b50000 + results/ag4_20261207_0118_b50000_todos x results/mh_20261103_0828_b50000_semFBI + results/ag4_20261207_0218_b50000_nenhum
+## Análise estatística das metaheurísticas
+
+### Decoder com FBI
+
+| Conjunto | GA RPD médio / no ótimo | BRKGA RPD médio / no ótimo | RKO RPD médio / no ótimo | AG4 RPD médio / no ótimo | Friedman p |
+|---|---:|---:|---:|---:|---:|
+| J30 | 0.74% / 65/100 | 0.66% / 70/100 | 0.78% / 66/100 | 0.29% / 79/100 | 0.191 |
+| J60 | 3.63% / 0/50 | 4.10% / 0/50 | 3.83% / 0/50 | 2.25% / 3/50 | 0.013 |
+| Todas | 1.71% / 65/150 | 1.81% / 70/150 | 1.80% / 66/150 | 0.94% / 82/150 | 0.007 |
+
+Desvio médio em relação ao limitante do caminho crítico (CPM), medida usual da literatura: GA 55.20%, BRKGA 55.38%, RKO 55.34%, AG4 54.03%.
+
+Wilcoxon pareado por instância (15 instâncias), p bruto → p ajustado (Holm): RKO×GA: 0.401 → 1.000; RKO×BRKGA: 0.735 → 1.000; GA×BRKGA: 0.612 → 1.000; AG4×GA: 0.009 → 0.056; AG4×BRKGA: 0.017 → 0.066; AG4×RKO: 0.009 → 0.056
+
+Cronogramas avaliados por segundo (9 threads): GA 90.463, BRKGA 94.658, RKO 89.513, AG4 267.
+
+### Decoder sem FBI (só SSGS)
+
+| Conjunto | GA RPD médio / no ótimo | BRKGA RPD médio / no ótimo | RKO RPD médio / no ótimo | AG4 RPD médio / no ótimo | Friedman p |
+|---|---:|---:|---:|---:|---:|
+| J30 | 1.85% / 47/100 | 2.07% / 41/100 | 1.84% / 48/100 | 0.50% / 72/100 | 0.096 |
+| J60 | 9.09% / 0/50 | 10.39% / 0/50 | 9.59% / 0/50 | 3.55% / 9/50 | 0.005 |
+| Todas | 4.26% / 47/150 | 4.84% / 41/150 | 4.43% / 48/150 | 1.52% / 81/150 | 0.001 |
+
+Desvio médio em relação ao limitante do caminho crítico (CPM), medida usual da literatura: GA 58.87%, BRKGA 59.78%, RKO 59.08%, AG4 54.91%.
+
+Wilcoxon pareado por instância (15 instâncias), p bruto → p ajustado (Holm): RKO×GA: 0.260 → 0.260; RKO×BRKGA: 0.050 → 0.100; GA×BRKGA: 0.006 → 0.024; AG4×GA: 0.005 → 0.024; AG4×BRKGA: 0.003 → 0.018; AG4×RKO: 0.005 → 0.024
+
+Cronogramas avaliados por segundo (9 threads): GA 482.698, BRKGA 498.778, RKO 530.199, AG4 1.491.
+
+### Efeito do FBI (Mann-Whitney, todas as execuções)
+
+| Método | J30 com / sem FBI | p | J60 com / sem FBI | p |
+|---|---:|---:|---:|---:|
+| GA | 0.74% / 1.85% | 0.0003 | 3.63% / 9.09% | 0.0000 |
+| BRKGA | 0.66% / 2.07% | 0.0000 | 4.10% / 10.39% | 0.0000 |
+| RKO | 0.78% / 1.84% | 0.0007 | 3.83% / 9.59% | 0.0000 |
+| AG4 | 0.29% / 0.50% | 0.2395 | 2.25% / 3.55% | 0.0006 |
+
+== fim seg 07 dez 2026 02:29:44 -03 (status 0)
