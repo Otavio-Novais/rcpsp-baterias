@@ -40,7 +40,9 @@ def num(v):
 
 
 def load(dirs: str, ref):
-    """Execucoes por (instancia, metodo); o RPD e calculado depois, em set_rpd, com o C* de todas as pastas."""
+    """Execucoes por (instancia, metodo). dirs: pasta ou pastas separadas por virgula (str ou Path).
+    O "rpd" daqui usa o ub do CP-SAT; set_rpd o recalcula com o C* de todas as pastas."""
+    dirs = str(dirs)
     runs = defaultdict(list)
     for m in METHODS:
         f = next((Path(d) / f"Stats_{m}.csv" for d in dirs.split(",") if (Path(d) / f"Stats_{m}.csv").exists()), None)
@@ -49,8 +51,8 @@ def load(dirs: str, ref):
         for r in csv.DictReader(open(f)):
             name = r["instance"].split("/")[-1]
             c = int(r["cmax"])
-            cpm = ref[name][1]
-            runs[(name, m)].append({"c": c, "cpm": 100 * (c - cpm) / cpm,
+            ub, cpm = ref[name]
+            runs[(name, m)].append({"c": c, "rpd": 100 * (c - ub) / ub, "cpm": 100 * (c - cpm) / cpm,
                                     "sched": int(r["schedules"]),
                                     "tt": float(r["time_total"]), "ttb": float(r["time_to_best"]),
                                     "ssgs": num(r.get("ssgs_calls")), "pool": num(r.get("pool_schedules")),
