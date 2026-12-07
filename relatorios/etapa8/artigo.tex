@@ -99,7 +99,7 @@ desagregada e janelas de tempo, resolvido pelo Gurobi, e a metaheurística \text
 Optimizer} (RKO), com um decodificador que combina lista de prioridades, geração serial de
 cronogramas e \textit{forward-backward improvement} (FBI). Em 15 instâncias de recurso escasso da
 PSPLIB, os dois métodos têm qualidade equivalente no conjunto J30 (desvio médio de 0,3\% em
-relação ao ótimo), mas o RKO é cerca de 100 vezes mais rápido. No J60, o solver não prova nenhum
+relação ao ótimo), mas o RKO leva segundos, contra minutos do solver. No J60, o solver não prova nenhum
 ótimo em 600~s e fica a 5,2\% do ótimo, contra 1,0\% do RKO em 30~s. Com chaves aleatórias, GA,
 BRKGA e RKO são equivalentes, e o FBI pesa mais que a busca, inclusive nas 480 instâncias do J60;
 um algoritmo genético com lista de atividades supera os três.
@@ -122,7 +122,7 @@ mixed-integer linear programming model, with disaggregated precedence constraint
 windows, solved by Gurobi, and the Random-Key Optimizer (RKO) metaheuristic, with a decoder that
 combines a priority list, the serial schedule generation scheme and forward-backward improvement
 (FBI). On 15 resource-scarce PSPLIB instances, both methods reach equivalent quality on the J30
-set (average deviation of 0.3\% from the optimum), but RKO is about 100 times faster. On J60, the
+set (average deviation of 0.3\% from the optimum), but RKO takes seconds instead of minutes. On J60, the
 solver proves no optimum within 600~s and stays 5.2\% above the optimum, against 1.0\% for RKO in
 30~s. With random keys, GA, BRKGA and RKO are equivalent, and FBI matters more than the search, also on
 all 480 J60 instances; an activity-list genetic algorithm outperforms all three.
@@ -549,13 +549,14 @@ médio, por conjunto.}
 \label{fig:instancias}
 \end{figure}
 
-\textbf{J30.} Os dois métodos chegam à mesma qualidade, mas o RKO é cerca de 100 vezes mais
-rápido: RPD médio de 0,28\% em 2,6~s por execução, contra 0,30\% do Gurobi em 259~s. Em j3013\_1,
+\textbf{J30.} Os dois métodos chegam à mesma qualidade, mas o RKO é muito mais rápido: RPD médio
+de 0,28\% em 2,6~s por execução, contra 0,30\% do Gurobi em 259~s. Em j3013\_1,
 o RKO atingiu o ótimo (58) em 7 das 10 execuções, enquanto o Gurobi terminou em 59. Em j3029\_8,
 nenhum dos dois chegou ao ótimo (80). Em j3025\_4 ocorre o inverso: o Gurobi prova o ótimo (81), e
 o RKO o atinge em apenas 2 das 10 execuções. A vantagem do método exato é a prova de otimalidade,
 obtida em 7 das 10 instâncias; além disso, o tempo do Gurobi inclui essa prova, enquanto o RKO
-depende de um ótimo conhecido para parar antes do limite.
+depende de um ótimo conhecido para parar antes do limite. Sem essa informação, ele usaria os 10~s,
+e a vantagem cairia de cerca de 100 para 25 vezes.
 
 \textbf{J60.} Com 30~s, o RKO obteve RPD médio de 1,00\%, contra 5,23\% do Gurobi em 600~s. O RKO
 é igual ou melhor que o Gurobi nas cinco instâncias e atinge o ótimo em j605\_4 e j6021\_4. Mesmo
