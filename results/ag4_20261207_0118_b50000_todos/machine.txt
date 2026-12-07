@@ -1,0 +1,17 @@
+data: 2026-12-07T01:18:19
+CPU: x86_64
+threads logicas: 8
+processos: 4
+sistema: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+perfil de energia: performance
+metodo: AG da Etapa 4 (lista de atividades + SSGS), Python
+conjuntos: selecao_j30 selecao_j60
+execucoes: 10
+orcamento: 50000 cronogramas
+FBI: todos
+populacao: 30
+torneio: 3
+pc: 0.9
+pm: 0.1
+semente base: 2026
+parada no otimo conhecido
