@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequenciamento da produção de baterias via RCPSP: apresentação</title>
+<meta name="description" content="Apresentação: modelo tempo-indexado (Gurobi) e Random-Key Optimizer no RCPSP de baterias. Cristian Madeira, Otávio Novais e Thaís Melo. Introdução à Pesquisa Operacional, UNIFESP.">
+<style>
+  :root { --tinta: #0B1437; --papel: #F2F4F8; --laranja: #E46600; --sec: #A7B0CE; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--tinta); color: var(--papel);
+    font: 500 16px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #palco { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #palco img { max-width: 100%; max-height: 100%; width: auto; height: auto; aspect-ratio: 16 / 9; object-fit: contain;
+    background: var(--papel); user-select: none; -webkit-user-drag: none; }
+  .barra { position: fixed; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+    background: rgba(11, 20, 55, .92); transition: opacity .25s; z-index: 2; }
+  .barra.topo { top: 0; justify-content: space-between; }
+  .barra.base { bottom: 0; justify-content: center; }
+  body.oculta .barra { opacity: 0; pointer-events: none; }
+  body.oculta #palco { cursor: none; }
+  h1 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav { display: flex; gap: 14px; flex-shrink: 0; }
+  a { color: var(--papel); text-decoration: underline; text-decoration-color: var(--laranja); text-underline-offset: 3px; }
+  a:hover { color: #fff; }
+  button { font: inherit; color: var(--papel); background: transparent; border: 1px solid var(--sec); border-radius: 6px;
+    min-width: 44px; height: 36px; padding: 0 12px; cursor: pointer; }
+  button:hover { background: rgba(242, 244, 248, .12); }
+  button:disabled { opacity: .35; cursor: default; }
+  :focus-visible { outline: 2px solid var(--laranja); outline-offset: 2px; }
+  #contador { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  .dica { color: var(--sec); font-size: 13px; }
+  @media (max-width: 720px) { .dica, h1 { display: none; } .barra.topo { justify-content: center; } }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header class="barra topo">
+  <h1>Sequenciamento da produção de baterias via RCPSP: modelo tempo-indexado e RKO</h1>
+  <nav aria-label="Arquivos">
+    <a href="etapa7-apresentacao.pdf">PDF</a>
+    <a href="etapa7-apresentacao.pptx">PPTX</a>
+    <a href="https://github.com/Otavio-Novais/rcpsp-baterias/blob/main/relatorios/etapa8/artigo.pdf">Artigo</a>
+    <a href="https://github.com/Otavio-Novais/rcpsp-baterias">Repositório</a>
+  </nav>
+</header>
+
+<main id="palco" aria-roledescription="apresentação">
+  <img id="slide" src="slides/01.png" alt="">
+</main>
+
+<footer class="barra base">
+  <button id="ant" aria-label="Slide anterior">←</button>
+  <span id="contador" aria-live="polite">1 / 15</span>
+  <button id="prox" aria-label="Próximo slide">→</button>
+  <button id="tela" aria-label="Tela cheia">Tela cheia</button>
+  <span class="dica">setas ou clique para avançar · F para tela cheia</span>
+</footer>
+
+<noscript><p class="so-leitor">Sem JavaScript: use o <a href="etapa7-apresentacao.pdf">PDF</a>.</p></noscript>
+
+<script>
+  // titulos dos slides, para o texto alternativo de cada imagem
+  const TITULOS = [
+    "Sequenciamento da produção de baterias para veículos elétricos via RCPSP: modelo tempo-indexado e Random-Key Optimizer",
+    "Da fábrica ao RCPSP", "Duas abordagens", "Modelo tempo-indexado", "Refinamentos do modelo",
+    "Random-Key Optimizer e decodificador", "Experimentos", "Resultados do método exato", "Método exato × RKO",
+    "Estratégia de busca × decodificador", "Lista de atividades × chaves aleatórias",
+    "Conclusões: o decodificador pesa mais que a estratégia de busca", "Obrigado",
+    "Apêndice: resultados por instância", "Apêndice: o que conta como um cronograma"];
+  const N = TITULOS.length;
+  const src = i => `slides/${String(i + 1).padStart(2, "0")}.png`;
+  const img = document.getElementById("slide"), cont = document.getElementById("contador");
+  const ant = document.getElementById("ant"), prox = document.getElementById("prox");
+  TITULOS.forEach((_, i) => { new Image().src = src(i); });  // carrega tudo antes, sem espera ao avancar
+
+  let atual = 0;
+  function vai(i) {
+    atual = Math.max(0, Math.min(N - 1, i));
+    img.src = src(atual);
+    img.alt = `Slide ${atual + 1} de ${N}: ${TITULOS[atual]}`;
+    cont.textContent = `${atual + 1} / ${N}`;
+    ant.disabled = atual === 0; prox.disabled = atual === N - 1;
+    history.replaceState(null, "", `#${atual + 1}`);
+  }
+  const doHash = () => { const n = parseInt(location.hash.slice(1), 10); return Number.isFinite(n) ? n - 1 : 0; };
+  window.addEventListener("hashchange", () => vai(doHash()));
+
+  function telaCheia() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+  ant.onclick = () => vai(atual - 1);
+  prox.onclick = () => vai(atual + 1);
+  document.getElementById("tela").onclick = telaCheia;
+
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if ((k === " " || k === "Enter") && e.target.closest("button, a")) return;  // aciona o botao ou link focado
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) vai(atual + 1);
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) vai(atual - 1);
+    else if (k === "Home") vai(0);
+    else if (k === "End") vai(N - 1);
+    else if (k === "f" || k === "F") telaCheia();
+    else return;
+    e.preventDefault();
+  });
+  // clique: terco esquerdo volta, o resto avanca (como um passador de slides)
+  document.getElementById("palco").addEventListener("click", e =>
+    vai(e.clientX < window.innerWidth / 3 ? atual - 1 : atual + 1));
+  // toque: deslizar para os lados
+  let x0 = null;
+  addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) vai(atual + (dx < 0 ? 1 : -1));
+  });
+  // barras somem apos 2,5 s sem mexer o mouse, para nao cobrir o slide
+  let t;
+  const mostra = () => { document.body.classList.remove("oculta"); clearTimeout(t);
+    t = setTimeout(() => document.body.classList.add("oculta"), 2500); };
+  ["mousemove", "keydown", "touchstart", "focusin"].forEach(ev => addEventListener(ev, mostra, { passive: true }));
+
+  vai(doHash()); mostra();
+</script>
+</body>
+</html>
