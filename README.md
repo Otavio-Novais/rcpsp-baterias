@@ -9,7 +9,7 @@
 ![Gurobi](https://img.shields.io/badge/solver-Gurobi-EE3524)
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
-Projeto da disciplina de **Otimização Discreta** (UNIFESP). A linha de montagem de baterias de veículos elétricos é modelada como um *Resource-Constrained Project Scheduling Problem* (RCPSP): atividades com precedência e recursos renováveis limitados, e o objetivo de minimizar o *makespan*. O mesmo conjunto de instâncias é resolvido por um modelo exato e por uma metaheurística, e os dois são comparados em qualidade e tempo.
+Projeto da disciplina de **Introdução à Pesquisa Operacional** (UNIFESP). A linha de montagem de baterias de veículos elétricos é modelada como um *Resource-Constrained Project Scheduling Problem* (RCPSP): atividades com precedência e recursos renováveis limitados, e o objetivo de minimizar o *makespan*. O mesmo conjunto de instâncias é resolvido por um modelo exato e por uma metaheurística, e os dois são comparados em qualidade e tempo.
 
 *Battery-production scheduling modeled as an RCPSP: time-indexed MILP (AMPL + Gurobi) versus the Random-Key Optimizer (C++/OpenMP) with a custom SSGS + FBI decoder, benchmarked on PSPLIB J30/J60.*
 
@@ -26,11 +26,13 @@ Projeto da disciplina de **Otimização Discreta** (UNIFESP). A linha de montage
 | **J30** | RPD 0,30% · 259 s · 7/10 ótimos provados | RPD 0,28% · **2,6 s** | RPD 0,78% · 0,17 s |
 | **J60** | RPD 5,23% · 600 s · 0/5 provados | RPD **1,00%** · 23,6 s | RPD 3,83% · 0,81 s |
 
+Um cronograma = uma chamada ao decodificador. Com FBI, cada chamada faz em média de 5 a 6 passagens do SSGS, e o conjunto de elite consome 22% (J30) e 43% (J60) do orçamento. Por isso o orçamento não equivale ao de Kolisch e Hartmann (2006).
+
 - **J30:** mesma qualidade nos dois métodos, mas o RKO leva segundos (média de 2,6 s, porque para ao atingir o ótimo conhecido; no máximo 10 s) contra ~4 min do Gurobi: de 25× a 100× mais rápido. O exato tem a vantagem de **provar** a otimalidade (7 de 10).
 - **J60:** o Gurobi não fecha nenhuma instância em 600 s (até 11,4% acima do ótimo). O RKO, com 30 s, fica igual ou melhor em todas as cinco. A formulação tempo-indexada cresce com atividades × horizonte, e a vantagem da metaheurística cresce junto.
 - **O decoder pesa mais do que a busca:** GA, BRKGA e RKO são estatisticamente equivalentes com o mesmo decoder + FBI (Friedman p ≥ 0,27). Já o *forward-backward improvement* (FBI) reduz o RPD de 9–10% para 4% no J60 (p < 0,001 nos três métodos).
-- **A representação também pesa:** o AG proposto na Etapa 4, com **lista de atividades** ([`tools/ga_proprio.py`](tools/ga_proprio.py), calibrado), é o melhor com o mesmo orçamento de 50.000 cronogramas: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO. Mesmo sem FBI (3,55% no J60) ele supera os três com FBI. Ressalvas: só ele foi calibrado, e em Python é muito mais lento por cronograma ([`results/analise_ag4.md`](results/analise_ag4.md)).
-- **J60 completo:** nas 480 instâncias (10 execuções, 50.000 cronogramas), GA, RKO e BRKGA ficam a 0,55%, 0,58% e 0,60% do ótimo com FBI e a 2,0–2,3% sem FBI; com RS 0,7 e 1,0, todos chegam ao ótimo ([`results/analise_j60_completo.md`](results/analise_j60_completo.md)).
+- **A representação também pesa:** o AG proposto na Etapa 4, com **lista de atividades** ([`tools/ga_proprio.py`](tools/ga_proprio.py), calibrado), obteve os menores desvios com o mesmo orçamento de 50.000 cronogramas: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO. Com FBI, porém, a diferença nos pares não é significativa (Wilcoxon com Holm, p = 0,056–0,066), e a comparação o favorece: só ele foi calibrado, sua população inicial usa regras de prioridade e ele não gasta orçamento com conjunto de elite. Além disso, em Python ele é muito mais lento por cronograma ([`results/analise_ag4.md`](results/analise_ag4.md)).
+- **J60 completo:** nas 480 instâncias (10 execuções, 50.000 cronogramas), usando como referência a melhor solução conhecida, GA, RKO e BRKGA ficam a 0,57%, 0,60% e 0,62% com FBI e a 2,1–2,4% sem FBI; com RS 0,7 e 1,0, todos chegam ao ótimo ([`results/analise_j60_completo.md`](results/analise_j60_completo.md)).
 
 <p align="center">
   <img src="graficos/fig2_qualidade_tempo.png" width="70%" alt="Qualidade × tempo: Gurobi e RKO no J30 e J60">
@@ -131,8 +133,8 @@ Argumentos do RKO, opções de compilação do decoder, formato dos cenários e 
 | 4 | Proposta de solução | [entregue](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) |
 | 5 | Resultados do método exato | [entregue](relatorios/etapa5/etapa5-metodo-exato.pdf) |
 | 6 | Exato × metaheurística | [entregue](relatorios/etapa6/etapa6-exato-x-metaheuristica.pdf) |
-| 7 | Apresentação do artigo (15 min) | em andamento — 02/12 |
-| 8 | Artigo no formato SBPO | em andamento — 07/12 |
+| 7 | Apresentação do artigo (15 min) | entregue |
+| 8 | Artigo no formato SBPO | [entregue](relatorios/etapa8/artigo.pdf) |
 
 ## Créditos e licenças
 
