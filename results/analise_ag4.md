@@ -1,5 +1,7 @@
 ## Análise estatística das metaheurísticas
 
+C* = melhor solução conhecida (CP-SAT ou metaheurísticas). Um cronograma = uma chamada ao decodificador; com FBI, cada chamada faz várias passagens do SSGS, então o orçamento não equivale ao de Kolisch e Hartmann (2006).
+
 ### Decoder com FBI
 
 | Conjunto | GA RPD médio / no ótimo | BRKGA RPD médio / no ótimo | RKO RPD médio / no ótimo | AG4 RPD médio / no ótimo | Friedman p |
@@ -13,6 +15,8 @@ Desvio médio em relação ao limitante do caminho crítico (CPM), medida usual 
 Wilcoxon pareado por instância (15 instâncias), p bruto → p ajustado (Holm): RKO×GA: 0.401 → 1.000; RKO×BRKGA: 0.735 → 1.000; GA×BRKGA: 0.612 → 1.000; AG4×GA: 0.009 → 0.056; AG4×BRKGA: 0.017 → 0.066; AG4×RKO: 0.009 → 0.056
 
 Cronogramas avaliados por segundo (9 threads): GA 90.463, BRKGA 94.658, RKO 89.513, AG4 267.
+Passagens do SSGS por cronograma (média): GA 5.61, BRKGA 5.47, RKO 5.88.
+Conjunto de elite: % do orçamento: GA 28.9%, BRKGA 28.9%, RKO 28.9%.
 
 ### Decoder sem FBI (só SSGS)
 
@@ -27,6 +31,8 @@ Desvio médio em relação ao limitante do caminho crítico (CPM), medida usual 
 Wilcoxon pareado por instância (15 instâncias), p bruto → p ajustado (Holm): RKO×GA: 0.260 → 0.260; RKO×BRKGA: 0.050 → 0.100; GA×BRKGA: 0.006 → 0.024; AG4×GA: 0.005 → 0.024; AG4×BRKGA: 0.003 → 0.018; AG4×RKO: 0.005 → 0.024
 
 Cronogramas avaliados por segundo (9 threads): GA 482.698, BRKGA 498.778, RKO 530.199, AG4 1.491.
+Passagens do SSGS por cronograma (média): GA 1.02, BRKGA 1.00, RKO 1.03.
+Conjunto de elite: % do orçamento: GA 28.9%, BRKGA 28.9%, RKO 28.9%.
 
 ### Efeito do FBI (Mann-Whitney, todas as execuções)
 
