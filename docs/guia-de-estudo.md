@@ -231,8 +231,8 @@ Cada comando cria uma pasta `results/ag4_<data>_...`, cujo caminho aparece no fi
   | J60 sem FBI | 9,09% | 10,39% | 9,59% | **3,55%** |
 
   Friedman com os 4 métodos: p = 0,007. Wilcoxon + Holm, AG4 × cada um: 0,018–0,024 sem FBI e 0,056–0,066 com FBI (no limite). Proposta fiel (5.000 cronogramas, FBI no melhor): 0,98% no J30 e 5,38% no J60.
-- **Leitura:** a representação pesa: sem FBI, o AG4 supera os três com FBI. Dentro das chaves aleatórias, o decoder continua pesando mais que a busca. Ressalvas: só o AG4 foi calibrado, e ele faz ~270 cronogramas/s (Python) contra ~90 mil/s do RKO.
-- **J60 completo** (480 × 10, 50.000 cronogramas): GA 0,55%, RKO 0,58%, BRKGA 0,60% com FBI; 2,04–2,34% sem FBI. Com 480 blocos tudo é significativo (p < 0,001), mas a diferença é pequena. RS 0,7 e 1,0: RPD 0%. Em 7 das 71 instâncias sem prova, as metaheurísticas ficaram abaixo da solução do CP-SAT (RPD negativo).
+- **Leitura:** o AG4 obteve os menores desvios, mas, com FBI, a diferença nos pares não é significativa (p = 0,056–0,066). A comparação o favorece: só ele foi calibrado, sua população inicial usa regras de prioridade (LFT, MTS, GRPW, LPT) e ele não gasta orçamento com conjunto de elite (22% no J30 e 43% no J60 para os outros três). Dentro das chaves aleatórias, o decoder continua pesando mais que a busca. O AG4 faz ~270 cronogramas/s (Python) contra ~90 mil/s do RKO.
+- **J60 completo** (480 × 10, 50.000 cronogramas), com C\* = melhor solução conhecida (CP-SAT ou metaheurísticas): GA 0,57%, RKO 0,60%, BRKGA 0,62% com FBI; 2,07–2,37% sem FBI. Com 480 blocos tudo é significativo (p < 0,001), mas a diferença é pequena. RS 0,7 e 1,0: RPD 0%. Em 7 das 71 instâncias sem prova, as metaheurísticas acharam makespan menor que o do CP-SAT; contra o CP-SAT, o RPD ficaria negativo, por isso o C\* passou a ser a melhor solução conhecida.
 - **Os resultados anteriores não mudaram:** as rodadas de 03/11 foram reaproveitadas como estão, e os números de GA, BRKGA e RKO na `analise_ag4.md` são os mesmos da Etapa 6.
 
 ---

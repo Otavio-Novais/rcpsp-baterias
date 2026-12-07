@@ -42,7 +42,7 @@ O artigo modela o mesmo problema como PLIM, resolve com MPL e GLPK, compara dois
 
 Esse desenho levou ao resultado de que o decoder (FBI) pesa mais do que a estratégia de busca.
 
-**E o AG próprio?** Foi implementado depois (07/12), fiel à Etapa 4 e calibrado como a proposta previa (venceu população 30 e mutação 0,10). Com o mesmo orçamento de 50.000 cronogramas, ele é o melhor método: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO; sem FBI, 3,55% no J60, melhor que os três com FBI ([`results/analise_ag4.md`](../results/analise_ag4.md)). O RKO continua o método principal por ser rápido (C++, ~90 mil cronogramas/s, contra ~270/s do AG em Python) e por ter vindo antes no projeto. Ressalva: só o AG foi calibrado.
+**E o AG próprio?** Foi implementado depois (07/12), fiel à Etapa 4 e calibrado como a proposta previa (venceu população 30 e mutação 0,10). Com o mesmo orçamento de 50.000 cronogramas, ele obteve os menores desvios: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO ([`results/analise_ag4.md`](../results/analise_ag4.md)). Mas, com FBI, a diferença nos pares não é significativa (Wilcoxon com Holm, p = 0,056–0,066), e a comparação o favorece em três pontos: só ele foi calibrado; sua população inicial usa regras de prioridade (LFT, MTS, GRPW, LPT); e ele não gasta orçamento com conjunto de elite, que consome 22% (J30) e 43% (J60) dos 50.000 cronogramas dos outros três. O RKO continua o método principal por ser rápido (C++, ~90 mil cronogramas/s, contra ~270/s do AG em Python) e por ter vindo antes no projeto.
 
 ## 2. Qual o objetivo do projeto?
 
@@ -99,6 +99,8 @@ Esse desenho levou ao resultado de que o decoder (FBI) pesa mais do que a estrat
 
 **Fonte:** [metodologia.md](metodologia.md), §1 e §2: todas as fórmulas, a agregação e os testes, cada um com o arquivo de código correspondente.
 
+**O que são os 50.000 cronogramas?** São chamadas ao decodificador: cada uma conta 1, com ou sem FBI. Com FBI, cada chamada faz em média de 5 a 6 passagens do SSGS, o que dá, em média, de 264 mil a 337 mil passagens nas execuções que esgotam o orçamento. O conjunto de elite consome 22% do orçamento no J30 e 43% no J60, em GA, BRKGA e RKO. Por isso o orçamento não equivale ao de Kolisch e Hartmann (2006), que contam cada passagem do SSGS ([notas-tecnicas.md](notas-tecnicas.md), "O que conta como um cronograma").
+
 ## 5. É escalável? Uma empresa poderia aplicar?
 
 **Escala computacional: há evidência.**
@@ -110,6 +112,8 @@ Esse desenho levou ao resultado de que o decoder (FBI) pesa mais do que a estrat
 | RKO | RPD 0,28% em 2,6 s | RPD 1,00% em 23,6 s |
 
 O número de variáveis acompanha *atividades × horizonte*. No J60, o exato passa a errar até nas soluções: em j6041_7, chega a 11,4% acima do ótimo. A vantagem da metaheurística cresce com o tamanho (consolidado, §3–4).
+
+**Por que "≈100× mais rápido" e não 25×?** Os 2,6 s do RKO no J30 são uma média com parada ao atingir o ótimo conhecido, informação que o Gurobi não tem. Sem essa parada, o RKO usaria os 10 s inteiros, e a vantagem sobre os 259,3 s do Gurobi seria de ≈25×. O número honesto é a faixa: de ≈25× a ≈100×.
 
 **Fala:** nos testes, o método exato perde força rapidamente com o tamanho, e a metaheurística mantém a qualidade. Isso é promissor para uma aplicação, mas foi medido em instâncias de referência, não numa fábrica.
 
@@ -133,9 +137,9 @@ O número de variáveis acompanha *atividades × horizonte*. No J60, o exato pas
 **Conclusões** (consolidado, §7):
 - **J30:** o exato prova o ótimo em 7 de 10 instâncias, em minutos. Quando falha, a solução é boa e o que falta é a prova.
 - **J60:** o exato não prova nenhum ótimo em 600 s (RPD médio de 5,2%). O RKO obtém 1,0% em 24 s.
-- **Metaheurística:** com o mesmo decodificador, GA, BRKGA e RKO são equivalentes. O que decide a qualidade é o **FBI** no decodificador: no J60, o RPD cai de 9–10% para cerca de 4% com 50.000 cronogramas.
-- **Representação:** o AG da proposta, com lista de atividades, supera os três de chaves aleatórias com o mesmo orçamento, mesmo sem FBI (Hartmann, 1998).
-- **J60 completo:** nas 480 instâncias, GA, RKO e BRKGA ficam a 0,55%, 0,58% e 0,60% do ótimo com FBI (2,0–2,3% sem); a diferença é significativa, mas pequena ([`results/analise_j60_completo.md`](../results/analise_j60_completo.md)).
+- **Metaheurística:** com o mesmo decodificador, GA, BRKGA e RKO são equivalentes. O que decide a qualidade é o **FBI** no decodificador. Pelo critério por tempo, que não tem viés, o RPD no J60 cai de 1,7–2,1% para 0,9–1,0% (p < 0,01). Com orçamento fixo, a queda é de 9–10% para ~4%, mas essa comparação favorece o FBI, que faz 5 a 6 passagens do SSGS por chamada.
+- **Representação:** o AG da proposta, com lista de atividades, tem os menores desvios com o mesmo orçamento, numa comparação que o favorece (calibração, população inicial por regras de prioridade, sem conjunto de elite); com FBI, a diferença não é significativa (Hartmann, 1998).
+- **J60 completo:** nas 480 instâncias, com C\* = melhor solução conhecida (CP-SAT ou metaheurísticas), GA, RKO e BRKGA ficam a 0,57%, 0,60% e 0,62% com FBI (2,1–2,4% sem); a diferença é significativa, mas pequena ([`results/analise_j60_completo.md`](../results/analise_j60_completo.md)).
 - **Os dois métodos são complementares:** o RKO para boas soluções rápidas, o exato para certificar o ótimo em instâncias pequenas.
 
 **Próximos passos** (reunidos das fontes):
