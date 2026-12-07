@@ -26,7 +26,7 @@ Projeto da disciplina de **Otimização Discreta** (UNIFESP). A linha de montage
 | **J30** | RPD 0,30% · 259 s · 7/10 ótimos provados | RPD 0,28% · **2,6 s** | RPD 0,78% · 0,17 s |
 | **J60** | RPD 5,23% · 600 s · 0/5 provados | RPD **1,00%** · 23,6 s | RPD 3,83% · 0,81 s |
 
-- **J30:** mesma qualidade nos dois métodos, mas o RKO é ~100× mais rápido. O exato tem a vantagem de **provar** a otimalidade (7 de 10).
+- **J30:** mesma qualidade nos dois métodos, mas o RKO leva segundos (média de 2,6 s, porque para ao atingir o ótimo conhecido; no máximo 10 s) contra ~4 min do Gurobi: de 25× a 100× mais rápido. O exato tem a vantagem de **provar** a otimalidade (7 de 10).
 - **J60:** o Gurobi não fecha nenhuma instância em 600 s (até 11,4% acima do ótimo). O RKO, com 30 s, fica igual ou melhor em todas as cinco. A formulação tempo-indexada cresce com atividades × horizonte, e a vantagem da metaheurística cresce junto.
 - **O decoder pesa mais do que a busca:** GA, BRKGA e RKO são estatisticamente equivalentes com o mesmo decoder + FBI (Friedman p ≥ 0,27). Já o *forward-backward improvement* (FBI) reduz o RPD de 9–10% para 4% no J60 (p < 0,001 nos três métodos).
 - **A representação também pesa:** o AG proposto na Etapa 4, com **lista de atividades** ([`tools/ga_proprio.py`](tools/ga_proprio.py), calibrado), é o melhor com o mesmo orçamento de 50.000 cronogramas: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO. Mesmo sem FBI (3,55% no J60) ele supera os três com FBI. Ressalvas: só ele foi calibrado, e em Python é muito mais lento por cronograma ([`results/analise_ag4.md`](results/analise_ag4.md)).
