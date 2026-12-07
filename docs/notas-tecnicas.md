@@ -206,3 +206,16 @@ Com `--budget N`, cada execução para após N cronogramas (decodificações), s
 - `pool_schedules`: cronogramas gastos na criação do pool do RKO, comum a todos os métodos (cerca de 10.800 no J30 e 21.600 no J60). Por isso orçamentos como 5.000 não são viáveis neste framework.
 
 O "GA" aqui é o algoritmo genético do framework RKO (chaves aleatórias + o mesmo decoder), não o GA com lista de atividades descrito na Etapa 4. A comparação mede a **estratégia de busca** com a representação fixa. A versão `--fbi 0` mostra quanto do desempenho vem do decoder (FBI) e quanto da busca.
+
+### AG da Etapa 4 (`tools/ga_proprio.py`, "AG4")
+
+Implementação em Python do AG da proposta, sobre `tools/heuristics.py` (SSGS, FBI, regras de prioridade, verificador):
+
+- lista de atividades topológica; população inicial com LFT, MTS, GRPW e maior duração + listas aleatórias;
+- torneio (m = 3), cruzamento de um ponto (pc = 0,9, dois filhos), mutação por reinserção entre a última predecessora e a primeira sucessora (pm por posição), elitismo de 1;
+- parada por orçamento de cronogramas ou ótimo conhecido; cada decodificação conta 1 cronograma, com ou sem FBI, como no `Problem.h`;
+- `--fbi melhor` (FBI só no melhor de cada geração, a proposta), `todos` (como o decoder do RKO) ou `nenhum`;
+- `--calibrar`: grade população {30, 50, 100} × pm {0,02; 0,05; 0,10}, 5.000 cronogramas, nas 3 instâncias de `calibracao_j30` (fora do experimento); grava `escolha.txt`;
+- sementes fixas por instância e execução; 4 processos em paralelo (`--workers`); grava `Stats_AG4.csv` no formato do RKO, então `summary` e `tools/stats_mh.py --methods GA BRKGA RKO AG4` funcionam sem mudança.
+
+`tools/rodada_ag4.sh` faz a calibração e as rodadas 5.000/50.000 (FBI no melhor), 50.000 com FBI em todos e 50.000 sem FBI, e compara com as rodadas `mh_20261103_0825_b50000` e `mh_20261103_0828_b50000_semFBI` (mesmas 15 instâncias).

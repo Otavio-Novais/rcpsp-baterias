@@ -71,9 +71,9 @@ Com `RCPSP_STOP_AT_TARGET` (padrão), a execução termina ao atingir $`C^*_i`$.
 
 | Teste | Pergunta | Dados | Implementação |
 |---|---|---|---|
-| Friedman | GA, BRKGA e RKO diferem? | $`\mathrm{RPD}^{\text{médio}}_i`$; blocos = instâncias ($`n`$ = 10, 5 ou 15), $`k = 3`$ tratamentos | `stats.friedmanchisquare` |
-| Wilcoxon pareado | qual par difere? | $`\mathrm{RPD}^{\text{médio}}_i`$ das 15 instâncias, pareado por instância | `stats.wilcoxon` |
-| Holm | controle do erro nas 3 comparações | os 3 p do Wilcoxon | `holm()`, linha 43 |
+| Friedman | GA, BRKGA e RKO (e AG4) diferem? | $`\mathrm{RPD}^{\text{médio}}_i`$; blocos = instâncias ($`n`$ = 10, 5, 15 ou 480), $`k = 3`$ ou 4 tratamentos | `stats.friedmanchisquare` |
+| Wilcoxon pareado | qual par difere? | $`\mathrm{RPD}^{\text{médio}}_i`$ das instâncias (15 ou 480), pareado por instância | `stats.wilcoxon` |
+| Holm | controle do erro nas comparações | os 3 p do Wilcoxon (6 com o AG4) | `holm()`, linha 43 |
 | Mann-Whitney | o FBI muda o RPD? | todos os $`\mathrm{RPD}_{ir}`$ com e sem FBI (100 no J30, 50 no J60); amostras independentes | `stats.mannwhitneyu` |
 
 Estatística de Friedman, sem correção de empates (o SciPy aplica a correção), com $`R_j`$ = soma dos postos do método $`j`$ nas $`n`$ instâncias:
@@ -94,16 +94,22 @@ O script calcula o Wilcoxon para todos os pares; a leitura só vale quando o Fri
 
 | Aspecto | Proposto na Etapa 4 | Implementado | Motivo / onde está |
 |---|---|---|---|
-| Metaheurística | AG próprio: lista de atividades, torneio, cruzamento de um ponto, mutação por reinserção | RKO (9 metaheurísticas em paralelo); GA e BRKGA do mesmo framework como referência; todos com chaves aleatórias | O decoder (chaves → lista topológica → SSGS) mantém a representação por lista, e a comparação passa a medir a estratégia de busca com representação fixa (notas técnicas). O grupo começou pelo AG próprio e, por sugestão do professor, passou a aplicar outras estratégias. O RKO foi escolhido por ser um framework publicado e pronto (só faltava o decoder) e por permitir comparar as buscas com o mesmo decoder ([perguntas-chave.md](perguntas-chave.md), pergunta 1). |
+| Metaheurística | AG próprio: lista de atividades, torneio, cruzamento de um ponto, mutação por reinserção | RKO (9 metaheurísticas em paralelo); GA e BRKGA do mesmo framework como referência; todos com chaves aleatórias. **O AG próprio foi implementado depois** (`tools/ga_proprio.py`, "AG4") e comparado com o mesmo orçamento | O decoder (chaves → lista topológica → SSGS) mantém a representação por lista, e a comparação passa a medir a estratégia de busca com representação fixa (notas técnicas). O grupo começou pelo AG próprio e, por sugestão do professor, passou a aplicar outras estratégias. O RKO foi escolhido por ser um framework publicado e pronto (só faltava o decoder) e por permitir comparar as buscas com o mesmo decoder ([perguntas-chave.md](perguntas-chave.md), pergunta 1). O AG4 mede o efeito da **representação** (lista × chaves): `results/analise_ag4.md` |
 | Avaliação | aptidão $`f = 1/(1 + C_{\max})`$ | minimiza $`C_{\max}`$ diretamente (`Problem.h` retorna `cmax`) | Ordenação equivalente; o RKO trabalha com minimização |
 | FBI | opcional, só no melhor de cada geração | dentro do decoder, em toda decodificação (até 5 iterações, `RCPSP_FBI_MAXIT`) | Efeito medido com `--fbi 0`; é o fator de maior efeito |
 | Parada | 5.000 cronogramas | 50.000 cronogramas **e**, em outra rodada, tempo (10 s J30 / 30 s J60); ambas param ao atingir $`C^*`$ | A criação do pool do RKO gasta ~10,8 mil (J30) e ~21,6 mil (J60) cronogramas, o que torna 5.000 inviável; 50.000 é um dos orçamentos de Kolisch & Hartmann (2006) |
-| Parâmetros | calibrar população {30, 50, 100} e mutação {0,02; 0,05; 0,10} | padrões do framework, sem calibração | Registrado como limitação no relatório consolidado |
-| Sementes | fixas, para reprodutibilidade | relógio; 9 threads, execuções não determinísticas | Reporta-se média, σ e nº de execuções |
+| Parâmetros | calibrar população {30, 50, 100} e mutação {0,02; 0,05; 0,10} | RKO, GA e BRKGA: padrões do framework, sem calibração. AG4: calibrado como proposto, em 3 J30 fora do experimento (`calibracao_j30`); venceu população 30 e pm 0,10 | Calibração só no AG4: vantagem a declarar no artigo |
+| Sementes | fixas, para reprodutibilidade | RKO: relógio; 9 threads, execuções não determinísticas. AG4: fixas (`<seed>-<instância>-<execução>`) | Reporta-se média, σ e nº de execuções |
 | Solver | CPLEX ou Gurobi | Gurobi 13.0.3, 600 s | — |
 | Precedência | agregada, restrição (3) | desagregada (Christofides et al.); a agregada fica em `--form A` | Mesmo conjunto de soluções e limitante inferior mais forte no B&B (validação no HiGHS) |
 | Horizonte e janelas | H pelo SSGS com regras de prioridade; janelas [ES, LS] opcionais | 7 regras + FBI; janelas adotadas; MIP start com o cronograma heurístico | 500–2.300 binárias no J30, em vez de ~5.000 |
 | Referência $`C^*`$ | ótimo do solver, ou valor da PSPLIB | CP-SAT com ótimo provado | Conferir com `j30opt.sm` / `j60hrs.sm` antes do artigo |
-| Instâncias | 10 J30; J60/J90 condicional | 10 J30 (RS 0,2 ou 0,5) + 5 J60 (RS 0,2); J90 não | Com RS ≥ 0,7, o ótimo coincide com o limitante trivial e os métodos não se diferenciam |
+| Instâncias | 10 J30; J60/J90 condicional | 10 J30 (RS 0,2 ou 0,5) + 5 J60 (RS 0,2); depois, GA, BRKGA e RKO nas 480 J60 (`j60_completo`); J90 não | Com RS ≥ 0,7, o ótimo coincide com o limitante trivial e os métodos não se diferenciam (confirmado no J60 completo: RPD 0% em todas) |
 | Nome da instância de exemplo | j30_17 | j301_1 | `j30_17.bas` é a base geradora; o arquivo é `j301_1.sm` |
 | Métricas reportadas | RPD melhor, RPD médio, σ | relatórios: RPD médio; os três em `summary.csv` | Incluir RPD melhor e σ no artigo, se couber |
+
+## 4. Rodadas extras (07/12)
+
+**AG4 × GA × BRKGA × RKO** (15 instâncias, 50.000 cronogramas, `results/analise_ag4.md`): com FBI, o Friedman com os 4 métodos rejeita H₀ (p = 0,007); os pares AG4 × cada um têm p ajustado de 0,056 a 0,066 (no limite, não significativos a α = 0,05). Sem FBI, o AG4 difere dos três (p ajustado de 0,018 a 0,024). A comparação é por número de cronogramas, porque o AG4 roda em Python (~270 cronogramas/s, contra ~90 mil/s do RKO em C++).
+
+**J60 completo** (480 instâncias, `results/analise_j60_completo.md`): com 480 blocos, diferenças pequenas viram significativas (GA 0,55% × RKO 0,58% × BRKGA 0,60%, Friedman p < 0,001). Ler junto com o tamanho do efeito: estatisticamente diferente não é o mesmo que relevante. Nas 71 instâncias sem ótimo provado, o RPD é medido contra a melhor solução do CP-SAT (10 s); em 7 delas as metaheurísticas acharam valor menor (RPD negativo). A coluna `dev_cpm_mean` do `summary.csv` dá o desvio em relação ao limitante do caminho crítico, a medida de Kolisch e Hartmann (2006).

@@ -29,6 +29,8 @@ Projeto da disciplina de **Otimização Discreta** (UNIFESP). A linha de montage
 - **J30:** mesma qualidade nos dois métodos, mas o RKO é ~100× mais rápido. O exato tem a vantagem de **provar** a otimalidade (7 de 10).
 - **J60:** o Gurobi não fecha nenhuma instância em 600 s (até 11,4% acima do ótimo). O RKO, com 30 s, fica igual ou melhor em todas as cinco. A formulação tempo-indexada cresce com atividades × horizonte, e a vantagem da metaheurística cresce junto.
 - **O decoder pesa mais do que a busca:** GA, BRKGA e RKO são estatisticamente equivalentes com o mesmo decoder + FBI (Friedman p ≥ 0,27). Já o *forward-backward improvement* (FBI) reduz o RPD de 9–10% para 4% no J60 (p < 0,001 nos três métodos).
+- **A representação também pesa:** o AG proposto na Etapa 4, com **lista de atividades** ([`tools/ga_proprio.py`](tools/ga_proprio.py), calibrado), é o melhor com o mesmo orçamento de 50.000 cronogramas: RPD 0,29% no J30 e 2,25% no J60 com FBI, contra 0,66–0,78% e 3,6–4,1% de GA, BRKGA e RKO. Mesmo sem FBI (3,55% no J60) ele supera os três com FBI. Ressalvas: só ele foi calibrado, e em Python é muito mais lento por cronograma ([`results/analise_ag4.md`](results/analise_ag4.md)).
+- **J60 completo:** nas 480 instâncias (10 execuções, 50.000 cronogramas), GA, RKO e BRKGA ficam a 0,55%, 0,58% e 0,60% do ótimo com FBI e a 2,0–2,3% sem FBI; com RS 0,7 e 1,0, todos chegam ao ótimo ([`results/analise_j60_completo.md`](results/analise_j60_completo.md)).
 
 <p align="center">
   <img src="graficos/fig2_qualidade_tempo.png" width="70%" alt="Qualidade × tempo: Gurobi e RKO no J30 e J60">
@@ -78,7 +80,7 @@ rko/           framework RKO em C++ (MIT); Problem.h é o único arquivo especí
   Instances/RCPSP/   instâncias J30/J60 (.dzn), cenários .csv e alvos de parada
 tools/         Python: parser PSPLIB, heurísticas (SSGS, FBI, CPM), referência CP-SAT,
                validação no HiGHS, experimentos, estatística e tabelas
-results/       CSVs, logs e análises de cada rodada (mh_<data>/ = metaheurísticas)
+results/       CSVs, logs e análises de cada rodada (mh_<data>/ = RKO/GA/BRKGA, ag4_<data>/ = AG da Etapa 4)
 graficos/      figuras (PDF + PNG) e o script que as gera
 relatorios/    relatórios das Etapas 1–6 (1–4 em PDF; 5 e 6 com fonte LaTeX)
 docs/          notas técnicas e metodologia (critérios, fórmulas, desvios da proposta)
@@ -106,6 +108,10 @@ python tools/table_exact.py results/exact_selecao_j30_gurobi_D.csv
 python3 tools/run_metaheuristics.py                    # parada por tempo
 python3 tools/run_metaheuristics.py --budget 50000     # orçamento fixo de cronogramas
 python3 tools/run_metaheuristics.py --fbi 0            # decoder só com SSGS
+
+# Rodadas extras (noturnas; não fazem commit)
+bash tools/rodada_ag4.sh             # AG da Etapa 4: calibração + 5.000/50.000 cronogramas + estatística
+bash tools/rodada_j60_completo.sh    # GA × BRKGA × RKO nas 480 instâncias J60, com e sem FBI
 
 # Figuras
 python3 graficos/gera_graficos.py
