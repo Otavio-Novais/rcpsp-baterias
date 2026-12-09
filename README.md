@@ -53,7 +53,7 @@ Um cronograma = uma chamada ao decodificador. Com FBI, cada chamada faz em médi
 
 </details>
 
-Artigo e apresentação: [artigo (Etapa 8)](relatorios/etapa8/artigo.pdf) · [slides on-line](https://otavio-novais.github.io/rcpsp-baterias/) · [PPTX](relatorios/etapa7/etapa7-apresentacao.pptx) · [PDF dos slides](relatorios/etapa7/etapa7-apresentacao.pdf)
+Artigo e apresentação: [artigo (Etapa 8, PDF)](relatorios/etapa8/artigo.pdf) · [artigo on-line](https://otavio-novais.github.io/rcpsp-baterias/artigo.html) · [slides on-line](https://otavio-novais.github.io/rcpsp-baterias/) · [PPTX](relatorios/etapa7/etapa7-apresentacao.pptx) · [PDF dos slides](relatorios/etapa7/etapa7-apresentacao.pdf)
 
 Relatórios anteriores: [Etapas 5 e 6 — consolidado](relatorios/etapas5e6/etapas5e6-consolidado.pdf) · [Etapa 4 — proposta](relatorios/etapa4/etapa4-proposta-de-solucao.pdf) · [todas as etapas](relatorios/README.md) · [critérios e fórmulas](docs/metodologia.md) · [análise estatística](results/analise_metaheuristicas_b50000.md)
 
@@ -123,6 +123,7 @@ bash tools/rodada_j60_completo.sh    # GA × BRKGA × RKO nas 480 instâncias J6
 # Figuras
 python3 graficos/gera_graficos.py
 python3 graficos/slides/gera_graficos_slides.py   # gráficos dos slides (fontes Barlow: BARLOW_DIR=<pasta com os .ttf>)
+python3 relatorios/etapa8/gera_html.py <pasta>    # artigo em HTML para o GitHub Pages (pandoc, pdflatex, pdftocairo)
 ```
 
 No macOS, o clang da Apple não traz OpenMP: use `brew install gcc` e `make CCC=g++-14`. No Windows, use o WSL.
@@ -140,7 +141,7 @@ Argumentos do RKO, opções de compilação do decoder, formato dos cenários e 
 | 5 | Resultados do método exato | [entregue](relatorios/etapa5/etapa5-metodo-exato.pdf) |
 | 6 | Exato × metaheurística | [entregue](relatorios/etapa6/etapa6-exato-x-metaheuristica.pdf) |
 | 7 | Apresentação do artigo (15 min) | [entregue](relatorios/etapa7/etapa7-apresentacao.pptx) · [slides on-line](https://otavio-novais.github.io/rcpsp-baterias/) |
-| 8 | Artigo no formato SBPO | [entregue](relatorios/etapa8/artigo.pdf) |
+| 8 | Artigo no formato SBPO | [entregue](relatorios/etapa8/artigo.pdf) · [versão on-line](https://otavio-novais.github.io/rcpsp-baterias/artigo.html) |
 
 ## Créditos e licenças
 
