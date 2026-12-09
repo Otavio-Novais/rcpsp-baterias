@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequenciamento da produção de baterias para veículos elétricos via RCPSP: modelo tempo-indexado e Random-Key Optimizer</title>
+<meta name="description" content="Artigo (formato SBPO): modelo tempo-indexado com Gurobi e Random-Key Optimizer no RCPSP da produção de baterias. Cristian Madeira, Otávio Novais e Thaís Melo.">
+<style>
+  :root { --tinta: #0B1437; --tinta2: #44507A; --papel: #F2F4F8; --laranja: #E46600; --azul: #1E36C9; --grade: #D3D9E6; }
+  * { box-sizing: border-box; }
+  html { background: var(--papel); color: var(--tinta); }
+  body { margin: 0; font: 18px/1.65 Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif; }
+  .barra { position: sticky; top: 0; z-index: 2; background: var(--tinta); color: var(--papel);
+    font: 500 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .barra div { max-width: 46rem; margin: auto; padding: 10px 20px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .barra a { color: var(--papel); }
+  main { max-width: 46rem; margin: auto; padding: 32px 20px 80px; }
+  header h1 { font: 700 clamp(26px, 4.4vw, 36px)/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 8px 0 14px; }
+  header p { margin: 0; color: var(--tinta2); }
+  .autores { font-weight: 600; color: var(--tinta); }
+  h2, h3 { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.25; margin: 2em 0 .6em; }
+  h2 { font-size: 25px; border-top: 1px solid var(--grade); padding-top: 1.2em; }
+  h3 { font-size: 20px; }
+  a { color: var(--azul); text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--laranja); outline-offset: 2px; }
+  p { hyphens: auto; }
+  figure { margin: 2em 0; text-align: center; }
+  figure img { max-width: 100%; height: auto; background: #fff; }
+  figure img[src$=".svg"] { width: 100%; max-width: 640px; }
+  figcaption, caption { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tinta2); text-align: left; margin-top: .6em; }
+  caption { caption-side: top; margin: 0 0 .6em; }
+  .rotulo { font-weight: 700; color: var(--tinta); }
+  .tabela { overflow-x: auto; margin: 2em 0; }
+  table { border-collapse: collapse; margin: auto; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 10px; border-bottom: 1px solid var(--grade); vertical-align: top; }
+  thead th { border-bottom: 2px solid var(--tinta); text-align: left; }
+  math[display="block"] { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  mtext { white-space: nowrap; }
+  mtd { padding-top: .25em; padding-bottom: .25em; }
+  #refs > div { margin: 0 0 .7em; padding-left: 1.5em; text-indent: -1.5em; font-size: 16px; }
+  .pdf { font: 15px system-ui, sans-serif; color: var(--tinta2); }
+</style>
+</head>
+<body>
+<nav class="barra" aria-label="Navegação"><div>
+  <a href="./">Slides</a>
+  <a href="etapa8-artigo.pdf">PDF do artigo</a>
+  <a href="https://github.com/Otavio-Novais/rcpsp-baterias">Repositório</a>
+</div></nav>
+<main>
+<header>
+  <h1>Sequenciamento da produção de baterias para veículos elétricos via RCPSP: modelo tempo-indexado e Random-Key Optimizer</h1>
+  <p class="autores">Cristian Madeira, Otávio Novais e Thaís Melo</p>
+  <p>Universidade Federal de São Paulo (UNIFESP), São José dos Campos, SP</p>
+  <p class="pdf">Versão para leitura no navegador do artigo no formato SBPO. A versão de referência é o <a href="etapa8-artigo.pdf">PDF</a>.</p>
+</header>
+<h2 class="unnumbered" id="resumo">Resumo</h2>
+<p>Este trabalho trata do sequenciamento das atividades de produção de um lote de baterias para veículos elétricos, modelado como o Problema de Sequenciamento de Projetos com Restrição de Recursos (RCPSP) com minimização do <em>makespan</em>. Duas abordagens são comparadas nas mesmas instâncias: um modelo de programação linear inteira mista tempo-indexado, com precedência desagregada e janelas de tempo, resolvido pelo Gurobi, e a metaheurística <em>Random-Key Optimizer</em> (RKO), com um decodificador que combina lista de prioridades, geração serial de cronogramas e <em>forward-backward improvement</em> (FBI). Em 15 instâncias de recurso escasso da PSPLIB, os dois métodos têm qualidade equivalente no conjunto J30 (desvio médio de 0,3% em relação ao ótimo), mas o RKO leva segundos, contra minutos do solver. No J60, o solver não prova nenhum ótimo em 600 s e fica a 5,2% do ótimo, contra 1,0% do RKO em 30 s. Com chaves aleatórias, GA, BRKGA e RKO são equivalentes, e o FBI pesa mais que a busca, inclusive nas 480 instâncias do J60; um algoritmo genético com lista de atividades, calibrado, obtém os menores desvios.</p>
+<p><strong>Palavras-chave:</strong> Sequenciamento de projetos, RCPSP, Random-Key Optimizer, Produção de baterias.</p>
+<p>Tópicos (OC - Otimização Combinatória, MH - Metaheurísticas)</p>
+<h2 class="unnumbered" id="abstract">Abstract</h2>
+<p>This paper addresses the scheduling of the activities required to produce a batch of electric vehicle batteries, modeled as the Resource-Constrained Project Scheduling Problem (RCPSP) with makespan minimization. Two approaches are compared on the same instances: a time-indexed mixed-integer linear programming model, with disaggregated precedence constraints and time windows, solved by Gurobi, and the Random-Key Optimizer (RKO) metaheuristic, with a decoder that combines a priority list, the serial schedule generation scheme and forward-backward improvement (FBI). On 15 resource-scarce PSPLIB instances, both methods reach equivalent quality on the J30 set (average deviation of 0.3% from the optimum), but RKO takes seconds instead of minutes. On J60, the solver proves no optimum within 600 s and stays 5.2% above the optimum, against 1.0% for RKO in 30 s. With random keys, GA, BRKGA and RKO are equivalent, and FBI matters more than the search, also on all 480 J60 instances; a calibrated activity-list genetic algorithm achieves the lowest deviations.</p>
+<p><strong>Keywords:</strong> Project scheduling. RCPSP. Random-Key Optimizer. Battery production.</p>
+<p>Paper topics (Combinatorial Optimization, Metaheuristics)</p>
+<h2 data-number="1" id="introdução"><span class="header-section-number">1</span> Introdução</h2>
+<p>A demanda crescente por veículos elétricos colocou a fabricação de baterias de íons de lítio no centro da estratégia industrial do setor automotivo. A produção de uma célula divide-se em três macroetapas: a produção dos eletrodos (mistura dos materiais ativos, revestimento, secagem, calandragem e corte), a montagem da célula (empilhamento ou enrolamento, soldagem, preenchimento com eletrólito e selagem) e o acabamento, que reúne a formação eletroquímica, o envelhecimento e os testes finais <span class="citation" data-cites="kwade2018 liu2021">(<a href="#ref-kwade2018" role="doc-biblioref">Kwade et al. 2018</a>; <a href="#ref-liu2021" role="doc-biblioref">Liu et al. 2021</a>)</span>. Essas operações não podem ser executadas em qualquer ordem: uma célula não passa pela formação antes de ser montada e selada, por exemplo. Além disso, elas disputam recursos de capacidade limitada, como máquinas de revestimento, fornos de secagem, estações de carga e descarga, câmaras de envelhecimento e operadores especializados. As etapas de formação e envelhecimento são as mais demoradas do processo e ocupam equipamentos caros por longos períodos <span class="citation" data-cites="kwade2018 liu2021">(<a href="#ref-kwade2018" role="doc-biblioref">Kwade et al. 2018</a>; <a href="#ref-liu2021" role="doc-biblioref">Liu et al. 2021</a>)</span>, de modo que um sequenciamento inadequado gera ociosidade e acúmulo de estoque em processo.</p>
+<p>O problema tratado neste trabalho consiste em determinar o instante de início de cada atividade necessária à produção de um lote de baterias, respeitando as precedências tecnológicas e a capacidade dos recursos, de modo a concluir o lote no menor tempo possível. Com durações determinísticas, recursos renováveis e precedências fixas, esse é o Problema de Sequenciamento de Projetos com Restrição de Recursos (RCPSP, do inglês <em>Resource-Constrained Project Scheduling Problem</em>) com minimização do <em>makespan</em> <span class="citation" data-cites="brucker1999">(<a href="#ref-brucker1999" role="doc-biblioref">Brucker et al. 1999</a>)</span>. O RCPSP é NP-difícil no sentido forte <span class="citation" data-cites="blazewicz1983">(<a href="#ref-blazewicz1983" role="doc-biblioref">Blazewicz et al. 1983</a>)</span>, o que limita o alcance dos métodos exatos e motiva o uso de metaheurísticas.</p>
+<p>O objetivo do trabalho é comparar, nas mesmas instâncias e na mesma máquina, um método exato e um método aproximado para o problema. O método exato é um modelo de Programação Linear Inteira Mista (PLIM) tempo-indexado <span class="citation" data-cites="pritsker1969">(<a href="#ref-pritsker1969" role="doc-biblioref">Pritsker et al. 1969</a>)</span>, fortalecido com precedência desagregada <span class="citation" data-cites="christofides1987">(<a href="#ref-christofides1987" role="doc-biblioref">Christofides et al. 1987</a>)</span> e reduzido com janelas de tempo, resolvido pelo Gurobi. O método aproximado é o <em>Random-Key Optimizer</em> (RKO) <span class="citation" data-cites="chaves2025">(<a href="#ref-chaves2025" role="doc-biblioref">Chaves et al. 2025</a>)</span>, para o qual foi desenvolvido um decodificador específico para o RCPSP. Como não há dados operacionais de uma fábrica disponíveis, os experimentos usam instâncias da biblioteca PSPLIB <span class="citation" data-cites="kolisch1997">(<a href="#ref-kolisch1997" role="doc-biblioref">Kolisch e Sprecher 1997</a>)</span>, o que torna os resultados reprodutíveis e comparáveis com valores ótimos conhecidos.</p>
+<p>As contribuições são três: (i) uma avaliação de até onde o modelo tempo-indexado chega em instâncias de recurso escasso com 30 e 60 atividades; (ii) um decodificador de chaves aleatórias para o RCPSP, usado sem qualquer alteração no <em>framework</em> RKO; e (iii) uma análise, com testes estatísticos, de quanto do desempenho vem da estratégia de busca (GA, BRKGA ou RKO), do decodificador e da representação (chaves aleatórias ou lista de atividades).</p>
+<h2 data-number="2" id="sec:revisao"><span class="header-section-number">2</span> Revisão da literatura</h2>
+<p>O RCPSP é um dos problemas mais estudados em sequenciamento <span class="citation" data-cites="brucker1999 artigues2008">(<a href="#ref-brucker1999" role="doc-biblioref">Brucker et al. 1999</a>; <a href="#ref-artigues2008" role="doc-biblioref">Artigues et al. 2008</a>)</span>; <span class="citation" data-cites="hartmann2022">(<a href="#ref-hartmann2022" role="doc-biblioref">Hartmann e Briskorn 2022</a>)</span> revisam as variantes e extensões mais recentes.</p>
+<p><strong>Formulações exatas.</strong> As formulações de PLIM para o RCPSP dividem-se em duas classes principais <span class="citation" data-cites="artigues2008">(<a href="#ref-artigues2008" role="doc-biblioref">Artigues et al. 2008</a>)</span>. A formulação tempo-indexada, proposta por <span class="citation" data-cites="pritsker1969">(<a href="#ref-pritsker1969" role="doc-biblioref">Pritsker et al. 1969</a>)</span>, discretiza o horizonte de planejamento e usa variáveis binárias que indicam o período em que cada atividade começa. <span class="citation" data-cites="christofides1987">(<a href="#ref-christofides1987" role="doc-biblioref">Christofides et al. 1987</a>)</span> propuseram a versão desagregada das restrições de precedência, que tem relaxação linear mais forte. A limitação dessa classe é o tamanho pseudopolinomial: o número de variáveis cresce com o produto entre o número de atividades e o horizonte. As formulações baseadas em eventos ou em tempo contínuo <span class="citation" data-cites="kone2011 kopanos2014">(<a href="#ref-kone2011" role="doc-biblioref">Koné et al. 2011</a>; <a href="#ref-kopanos2014" role="doc-biblioref">Kopanos et al. 2014</a>)</span> evitam a dependência do horizonte, mas, em geral, têm relaxações lineares mais fracas e exigem mais esforço de enumeração. Adota-se aqui o modelo tempo-indexado pela relaxação mais forte; nas instâncias usadas, de durações inteiras e curtas, o horizonte é pequeno. Em uma linha real, as longas etapas de formação e envelhecimento ampliariam <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math> (Seção <a href="#sec:conclusao" data-reference-type="ref" data-reference="sec:conclusao">6</a>).</p>
+<p><strong>Heurísticas e metaheurísticas.</strong> A maior parte das heurísticas para o RCPSP baseia-se em um esquema de geração de cronogramas. O esquema serial (SSGS, do inglês <em>serial schedule generation scheme</em>) programa uma atividade por vez, seguindo uma lista de prioridades, no menor instante viável; ele gera apenas cronogramas ativos, conjunto que sempre contém uma solução ótima <span class="citation" data-cites="kolisch1996">(<a href="#ref-kolisch1996" role="doc-biblioref">Kolisch 1996</a>)</span>. Sobre essa base, <span class="citation" data-cites="hartmann1998">(<a href="#ref-hartmann1998" role="doc-biblioref">Hartmann 1998</a>)</span> propôs um algoritmo genético com representação por lista de atividades que se tornou referência. <span class="citation" data-cites="valls2005">(<a href="#ref-valls2005" role="doc-biblioref">Valls et al. 2005</a>)</span> mostraram que a justificação dupla, também chamada de <em>forward-backward improvement</em> (FBI), melhora de forma consistente os algoritmos baseados em SSGS a um custo computacional baixo. <span class="citation" data-cites="kolisch2006">(<a href="#ref-kolisch2006" role="doc-biblioref">Kolisch e Hartmann 2006</a>)</span> compararam um grande número de heurísticas sob um orçamento comum de cronogramas gerados (1.000, 5.000 e 50.000), critério que se tornou padrão na área, e <span class="citation" data-cites="pellerin2020">(<a href="#ref-pellerin2020" role="doc-biblioref">Pellerin et al. 2020</a>)</span> revisaram as metaheurísticas híbridas.</p>
+<p><strong>Chaves aleatórias.</strong> <span class="citation" data-cites="bean1994">(<a href="#ref-bean1994" role="doc-biblioref">Bean 1994</a>)</span> propôs representar soluções por vetores de chaves aleatórias, números reais em <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">[0,1)</annotation></semantics></math> que um decodificador converte em uma solução do problema. O <em>Biased Random-Key Genetic Algorithm</em> (BRKGA) <span class="citation" data-cites="goncalves2011brkga">(<a href="#ref-goncalves2011brkga" role="doc-biblioref">Gonçalves e Resende 2011</a>)</span> usa essa representação com elitismo e cruzamento enviesado, e foi aplicado ao RCPSP com FBI por <span class="citation" data-cites="goncalves2011rcpsp">(<a href="#ref-goncalves2011rcpsp" role="doc-biblioref">Gonçalves et al. 2011</a>)</span>. O RKO <span class="citation" data-cites="chaves2025">(<a href="#ref-chaves2025" role="doc-biblioref">Chaves et al. 2025</a>)</span> generaliza a ideia: várias metaheurísticas clássicas operam sobre o mesmo espaço de chaves, em paralelo, e compartilham um conjunto de soluções de elite. Toda a informação do problema fica no decodificador, de modo que a mesma implementação serve a problemas distintos.</p>
+<h2 data-number="3" id="sec:problema"><span class="header-section-number">3</span> Definição do problema e formulação matemática</h2>
+<p>Seja <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">J = \{1, \ldots, n\}</annotation></semantics></math> o conjunto de atividades, em que <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math> e <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> são atividades fictícias que marcam o início e o término do projeto, e <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math> o conjunto de recursos renováveis. Cada atividade <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> tem duração <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>j</mi></msub><annotation encoding="application/x-tex">p_j</annotation></semantics></math> e consome <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math> unidades do recurso <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>∈</mo><mi>K</mi></mrow><annotation encoding="application/x-tex">k \in K</annotation></semantics></math> durante toda a sua execução, sem interrupção (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><msub><mi>p</mi><mi>n</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">p_1 = p_n = 0</annotation></semantics></math> e <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mn>1</mn><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>n</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">r_{1k} = r_{nk} = 0</annotation></semantics></math>). O recurso <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> tem capacidade <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>k</mi></msub><annotation encoding="application/x-tex">R_k</annotation></semantics></math>, restabelecida a cada período. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>j</mi></msub><annotation encoding="application/x-tex">P_j</annotation></semantics></math> é o conjunto das predecessoras imediatas de <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>: a atividade <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> só pode começar depois que todas as atividades de <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>j</mi></msub><annotation encoding="application/x-tex">P_j</annotation></semantics></math> terminarem. Busca-se o instante de início <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>j</mi></msub><annotation encoding="application/x-tex">s_j</annotation></semantics></math> de cada atividade que minimiza o <em>makespan</em> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><mo>=</mo><msub><mi>s</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">C_{\max}= s_n</annotation></semantics></math>. A Tabela <a href="#tab:interpretacao" data-reference-type="ref" data-reference="tab:interpretacao">1</a> mostra como esses elementos são interpretados na produção de baterias.</p>
+<div id="tab:interpretacao">
+<div class="tabela"><table>
+<caption><span class="rotulo">Tabela 1.</span> Elementos do RCPSP e sua interpretação na produção de baterias.</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Elemento do RCPSP</th>
+<th style="text-align: left;">Interpretação no problema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Atividade e duração (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>j</mi></msub><annotation encoding="application/x-tex">p_j</annotation></semantics></math>)</td>
+<td style="text-align: left;">Operação da fabricação do lote e seu tempo de processamento</td>
+</tr>
+<tr>
+<td style="text-align: left;">Precedência (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>j</mi></msub><annotation encoding="application/x-tex">P_j</annotation></semantics></math>)</td>
+<td style="text-align: left;">Dependência tecnológica entre operações</td>
+</tr>
+<tr>
+<td style="text-align: left;">Recurso renovável (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>k</mi></msub><annotation encoding="application/x-tex">R_k</annotation></semantics></math>)</td>
+<td style="text-align: left;">Máquinas, fornos, estações de formação, câmaras e operadores</td>
+</tr>
+<tr>
+<td style="text-align: left;">Demanda (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math>)</td>
+<td style="text-align: left;">Quantidade do recurso ocupada pela operação</td>
+</tr>
+<tr>
+<td style="text-align: left;"><em>Makespan</em> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math>)</td>
+<td style="text-align: left;">Tempo total para concluir o lote</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Adota-se a formulação tempo-indexada de <span class="citation" data-cites="pritsker1969">(<a href="#ref-pritsker1969" role="doc-biblioref">Pritsker et al. 1969</a>)</span>. Dado um horizonte <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>, limitante superior do <em>makespan</em>, o método do caminho crítico fornece, para cada atividade, o início mais cedo <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><msub><mi>S</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">ES_j</annotation></semantics></math> e o início mais tarde <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><msub><mi>S</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">LS_j</annotation></semantics></math> compatíveis com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>. A variável binária <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mrow><mi>j</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">x_{jt}</annotation></semantics></math> vale 1 se a atividade <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> começa no período <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math> e é definida apenas na janela <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>j</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>E</mi><msub><mi>S</mi><mi>j</mi></msub><mo>,</mo><mi>…</mi><mo>,</mo><mi>L</mi><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">W_j = \{ES_j, \ldots, LS_j\}</annotation></semantics></math>. O modelo é: <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable displaystyle="true"><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mspace width="0.222em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><munder><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><msub><mi>W</mi><mi>n</mi></msub></mrow></munder><mi>t</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mrow><mi>n</mi><mi>t</mi></mrow></msub></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mspace width="2.0em"></mspace><mtext mathvariant="normal">(1)</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">sujeito a:</mtext><mspace width="0.222em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><munder><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><msub><mi>W</mi><mi>j</mi></msub></mrow></munder><msub><mi>x</mi><mrow><mi>j</mi><mi>t</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∀</mo><mi>j</mi><mo>∈</mo><mi>J</mi></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mspace width="2.0em"></mspace><mtext mathvariant="normal">(2)</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><munder><mo>∑</mo><mrow><mi>s</mi><mo>∈</mo><msub><mi>W</mi><mi>j</mi></msub><mo>:</mo><mspace width="0.167em"></mspace><mi>s</mi><mo>≤</mo><mi>t</mi></mrow></munder><msub><mi>x</mi><mrow><mi>j</mi><mi>s</mi></mrow></msub><mspace width="0.278em"></mspace><mo>≤</mo><munder><mo>∑</mo><mrow><mi>s</mi><mo>∈</mo><msub><mi>W</mi><mi>i</mi></msub><mo>:</mo><mspace width="0.167em"></mspace><mi>s</mi><mo>≤</mo><mi>t</mi><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub></mrow></munder><msub><mi>x</mi><mrow><mi>i</mi><mi>s</mi></mrow></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∀</mo><mi>j</mi><mo>∈</mo><mi>J</mi><mo>,</mo><mspace width="0.222em"></mspace><mo>∀</mo><mi>i</mi><mo>∈</mo><msub><mi>P</mi><mi>j</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mo>∀</mo><mi>t</mi><mo>∈</mo><msub><mi>W</mi><mi>j</mi></msub></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3)</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>J</mi></mrow></munder><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><munder><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><msub><mi>W</mi><mi>j</mi></msub><mo>:</mo><mspace width="0.167em"></mspace><mi>τ</mi><mo>−</mo><msub><mi>p</mi><mi>j</mi></msub><mo>+</mo><mn>1</mn><mo>≤</mo><mi>t</mi><mo>≤</mo><mi>τ</mi></mrow></munder><msub><mi>x</mi><mrow><mi>j</mi><mi>t</mi></mrow></msub><mspace width="0.278em"></mspace><mo>≤</mo><msub><mi>R</mi><mi>k</mi></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∀</mo><mi>k</mi><mo>∈</mo><mi>K</mi><mo>,</mo><mspace width="0.222em"></mspace><mo>∀</mo><mi>τ</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>H</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mspace width="2.0em"></mspace><mtext mathvariant="normal">(4)</mtext></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>x</mi><mrow><mi>j</mi><mi>t</mi></mrow></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>∀</mo><mi>j</mi><mo>∈</mo><mi>J</mi><mo>,</mo><mspace width="0.222em"></mspace><mo>∀</mo><mi>t</mi><mo>∈</mo><msub><mi>W</mi><mi>j</mi></msub></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{align}
+\min\ &amp; \sum_{t \in W_n} t\, x_{nt} &amp;&amp;&amp;&amp;\qquad\text{(1)}\\
+\text{sujeito a:}\ &amp; \sum_{t \in W_j} x_{jt} = 1, &amp;&amp; \forall j \in J &amp;&amp;\qquad\text{(2)}\\
+&amp; \sum_{s \in W_j:\, s \le t} x_{js} \;\le \sum_{s \in W_i:\, s \le t - p_i} x_{is}, &amp;&amp; \forall j \in J,\ \forall i \in P_j,\ \forall t \in W_j &amp;&amp;\qquad\text{(3)}\\
+&amp; \sum_{j \in J} r_{jk} \sum_{t \in W_j:\, \tau - p_j + 1 \le t \le \tau} x_{jt} \;\le R_k, &amp;&amp; \forall k \in K,\ \forall \tau \in \{0, \ldots, H-1\} &amp;&amp;\qquad\text{(4)}\\
+&amp; x_{jt} \in \{0, 1\}, &amp;&amp; \forall j \in J,\ \forall t \in W_j &amp;&amp;\qquad\text{(5)}
+\end{align}</annotation></semantics></math></p>
+<p>Como a atividade final <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math> tem duração nula e só começa depois de todas as demais, a função objetivo (1) é o próprio <em>makespan</em>, sem variáveis auxiliares. As restrições (2) garantem que cada atividade comece exatamente uma vez. As restrições (3) são a forma desagregada da precedência <span class="citation" data-cites="christofides1987">(<a href="#ref-christofides1987" role="doc-biblioref">Christofides et al. 1987</a>)</span>: se <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math> começou até o período <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>, então sua predecessora <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> começou até <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t - p_i</annotation></semantics></math>. Elas substituem a forma agregada <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>t</mi></msub><mi>t</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mrow><mi>j</mi><mi>t</mi></mrow></msub><mo>≥</mo><msub><mo>∑</mo><mi>t</mi></msub><mi>t</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>+</mo><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\sum_{t} t\, x_{jt} \ge \sum_{t} t\, x_{it} + p_i</annotation></semantics></math>, que usa uma única restrição por arco, mas tem relaxação linear mais fraca. As restrições (4) asseguram que, em cada período <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>, a demanda das atividades em execução, isto é, iniciadas entre <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>−</mo><msub><mi>p</mi><mi>j</mi></msub><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau - p_j + 1</annotation></semantics></math> e <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>, não ultrapasse a capacidade <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>k</mi></msub><annotation encoding="application/x-tex">R_k</annotation></semantics></math>. As restrições (5) definem o domínio das variáveis.</p>
+<h2 data-number="4" id="sec:metodos"><span class="header-section-number">4</span> Métodos de solução</h2>
+<h3 data-number="4.1" id="sec:exato"><span class="header-section-number">4.1</span> Método exato</h3>
+<p>O modelo (1)–(5) foi implementado em AMPL <span class="citation" data-cites="fourer2003">(<a href="#ref-fourer2003" role="doc-biblioref">Fourer et al. 2003</a>)</span> e resolvido pelo Gurobi <span class="citation" data-cites="gurobi">(<a href="#ref-gurobi" role="doc-biblioref">Gurobi Optimization, LLC 2026</a>)</span>. Três decisões de implementação reduzem ou fortalecem o modelo sem alterar o conjunto de soluções ótimas.</p>
+<p><strong>Horizonte e janelas.</strong> O horizonte informado nos arquivos da PSPLIB é a soma das durações e gera modelos desnecessariamente grandes. Usa-se como <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math> o menor <em>makespan</em> obtido pelo SSGS com sete regras de prioridade (LFT, LST, MSLK, MTS, GRPW, LPT e MIS), seguido de FBI. Trata-se de um limitante superior válido, obtido em centésimos de segundo, e as janelas <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>W</mi><mi>j</mi></msub><annotation encoding="application/x-tex">W_j</annotation></semantics></math> calculadas com esse valor eliminam a maior parte das variáveis.</p>
+<p><strong>Precedência desagregada.</strong> Em testes preliminares com o solver HiGHS <span class="citation" data-cites="huangfu2018">(<a href="#ref-huangfu2018" role="doc-biblioref">Huangfu e Hall 2018</a>)</span> (60 s por instância nas dez instâncias J30 da Seção <a href="#sec:instancias" data-reference-type="ref" data-reference="sec:instancias">5.1</a>), a forma desagregada (3) produziu limitantes inferiores melhores que a agregada em 8 das 10 instâncias e iguais nas outras duas (por exemplo, 84 contra 70 em j3041_10), embora use de 4 a 9 vezes mais restrições. O ganho aparece durante o <em>branch-and-bound</em>, já que as relaxações lineares das duas formas na raiz são parecidas.</p>
+<p><strong>Solução inicial e verificação.</strong> O cronograma heurístico que define <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math> é fornecido ao solver como solução inicial. Cada solução retornada é conferida por uma rotina independente do modelo, que verifica precedências, capacidades e <em>makespan</em>.</p>
+<h3 data-number="4.2" id="sec:rko"><span class="header-section-number">4.2</span> Random-Key Optimizer</h3>
+<p>No RKO <span class="citation" data-cites="chaves2025">(<a href="#ref-chaves2025" role="doc-biblioref">Chaves et al. 2025</a>)</span>, uma solução é um vetor de chaves aleatórias em <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mi>m</mi></msup></mrow><annotation encoding="application/x-tex">[0,1)^m</annotation></semantics></math>, e um decodificador determinístico transforma cada vetor em uma solução do problema e devolve o seu custo. As metaheurísticas enxergam apenas o espaço de chaves. A implementação em C++ dos autores, usada aqui sem alterações, executa nove metaheurísticas em paralelo, uma por <em>thread</em>: BRKGA, SA, GRASP, ILS, VNS, PSO, GA, LNS e BRKGA-CS. Antes de iniciá-las, o <em>framework</em> cria um conjunto de soluções de elite, refinadas por busca local no espaço de chaves. Durante a execução, cada metaheurística insere nesse conjunto as boas soluções que encontra e pode aproveitar as soluções inseridas pelas demais, o que combina estratégias de busca com comportamentos diferentes. O <em>framework</em> também permite executar uma única metaheurística; nesse caso, as <em>threads</em> executam cópias dela que compartilham o conjunto de elite. Foram usados os parâmetros padrão de cada metaheurística, sem calibração.</p>
+<h3 data-number="4.3" id="sec:decoder"><span class="header-section-number">4.3</span> Decodificador para o RCPSP</h3>
+<p>O vetor de chaves tem uma posição por atividade real (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mi>n</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">m = n - 2</annotation></semantics></math>). O decodificador, resumido no Algoritmo 1, tem três passos.</p>
+<p><strong>Lista de prioridades.</strong> A lista é construída de forma incremental: a cada passo, entre as atividades elegíveis (aquelas cujas predecessoras já estão na lista), escolhe-se a de menor chave. O resultado é sempre uma ordenação topológica da rede de precedências, de modo que qualquer vetor de chaves é decodificado em uma solução factível, sem reparo nem penalização.</p>
+<p><strong>SSGS.</strong> As atividades são programadas na ordem da lista. Cada uma começa no menor instante que não antecede o término de suas predecessoras e em que há capacidade disponível de todos os recursos durante toda a sua duração <span class="citation" data-cites="kolisch1996">(<a href="#ref-kolisch1996" role="doc-biblioref">Kolisch 1996</a>)</span>.</p>
+<p><strong>FBI.</strong> O cronograma é então justificado <span class="citation" data-cites="valls2005">(<a href="#ref-valls2005" role="doc-biblioref">Valls et al. 2005</a>)</span>. No passo para trás, as atividades são reprogramadas pelo SSGS na rede invertida, em ordem decrescente de término, o que as desloca para o mais tarde possível. No passo para frente, são reprogramadas na rede original, em ordem crescente de início. O par de passos é repetido enquanto o <em>makespan</em> diminuir, até o máximo de cinco vezes. Como cada passo é um SSGS, um cronograma com FBI custa cerca de cinco vezes mais que um cronograma sem ele.</p>
+<figure>
+<img src="artigo/algoritmo1.png" alt="Algoritmo 1: decodificador de chaves aleatórias para o RCPSP, com lista de prioridades, SSGS e até cinco ciclos de FBI" />
+</figure>
+<h3 data-number="4.4" id="sec:agl"><span class="header-section-number">4.4</span> Algoritmo genético com lista de atividades</h3>
+<p>Para medir o efeito da representação, implementou-se em Python um algoritmo genético com lista de atividades (AGL), nos moldes de <span class="citation" data-cites="hartmann1998">(<a href="#ref-hartmann1998" role="doc-biblioref">Hartmann 1998</a>)</span>. Cada indivíduo é uma lista topológica, decodificada pelo mesmo SSGS, com ou sem FBI; a população inicial usa as regras LFT, MTS, GRPW e LPT e listas aleatórias; há torneio de tamanho 3, cruzamento de um ponto (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>c</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">p_c = 0{,}9</annotation></semantics></math>), mutação por reinserção entre a última predecessora e a primeira sucessora e elitismo. População e taxa de mutação foram calibradas em <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>30</mn><mo>,</mo><mn>50</mn><mo>,</mo><mn>100</mn><mo stretchy="false" form="postfix">}</mo><mo>×</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>02</mn><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>05</mn><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>10</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{30, 50, 100\} \times \{0{,}02;\, 0{,}05;\, 0{,}10\}</annotation></semantics></math> em três instâncias J30 fora do experimento, e venceu população 30 com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>m</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">p_m = 0{,}10</annotation></semantics></math>.</p>
+<h2 data-number="5" id="sec:experimentos"><span class="header-section-number">5</span> Experimentos computacionais</h2>
+<h3 data-number="5.1" id="sec:instancias"><span class="header-section-number">5.1</span> Instâncias e ambiente</h3>
+<p>Os experimentos usam instâncias da PSPLIB <span class="citation" data-cites="kolisch1997">(<a href="#ref-kolisch1997" role="doc-biblioref">Kolisch e Sprecher 1997</a>)</span>, geradas pelo ProGen <span class="citation" data-cites="kolisch1995">(<a href="#ref-kolisch1995" role="doc-biblioref">Kolisch et al. 1995</a>)</span> e caracterizadas por três parâmetros: a complexidade da rede (NC), o fator de recurso (RF), que mede a fração dos recursos usada por cada atividade, e a força de recurso (RS), que mede a folga de capacidade (quanto menor, mais escassos os recursos). Todas têm quatro recursos renováveis. As instâncias são genéricas e não representam uma fábrica específica; a produção de baterias é o contexto de aplicação, conforme a Tabela <a href="#tab:interpretacao" data-reference-type="ref" data-reference="tab:interpretacao">1</a>.</p>
+<p>Foram selecionadas 15 instâncias com ótimo conhecido. No conjunto J30 (30 atividades reais), usaram-se a instância j301_1 e nove instâncias dos grupos mais difíceis, uma por grupo: sete com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}2</annotation></semantics></math> e duas com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}5</annotation></semantics></math>. No conjunto J60, usaram-se cinco instâncias com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}2</annotation></semantics></math>. A escolha por recurso escasso é deliberada: nas instâncias J30 com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">RS = 1{,}0</annotation></semantics></math>, o ótimo coincide com o limitante inferior trivial (caminho crítico ou carga de recurso), e com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}7</annotation></semantics></math> a diferença média por grupo é de no máximo 2,5 unidades de tempo, de modo que os métodos não se diferenciam. Os ótimos de referência <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math> foram obtidos com o CP-SAT <span class="citation" data-cites="ortools">(<a href="#ref-ortools" role="doc-biblioref">Perron e Furnon 2024</a>)</span>, com otimalidade provada.</p>
+<p>Todos os experimentos foram executados em um notebook com processador Intel Core i5-1135G7 (4 núcleos, 8 <em>threads</em>) e 16 GB de RAM, sob Linux. O modelo exato foi resolvido pelo Gurobi 13.0.3, acionado pela biblioteca <code>amplpy</code>, com limite de 600 s por instância e o número padrão de <em>threads</em> (as 8 lógicas). O RKO foi executado 10 vezes por instância, com nove <em>threads</em>, uma por metaheurística, o que excede as 8 lógicas do processador, e dois critérios de parada: (i) tempo, com 10 s por execução no J30 e 30 s no J60; e (ii) orçamento de 50.000 cronogramas (somados entre as <em>threads</em>). Aqui, um cronograma é uma chamada ao decodificador; com FBI, ela executa em média de 5 a 6 passagens do SSGS. O orçamento, portanto, não equivale ao de <span class="citation" data-cites="kolisch2006">(<a href="#ref-kolisch2006" role="doc-biblioref">Kolisch e Hartmann 2006</a>)</span>, que conta cada passagem, e favorece o FBI. A criação do conjunto de elite, também com GA ou BRKGA isolados, consome cerca de 10.800 cronogramas no J30 (22% do orçamento) e 21.600 no J60 (43%). Nos dois critérios, a execução também termina ao atingir o ótimo conhecido; assim, quando o ótimo é encontrado, o tempo reportado é o tempo até o ótimo. A qualidade é medida pelo desvio percentual em relação ao ótimo, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><mo>−</mo><msup><mi>C</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msup><mi>C</mi><mo>*</mo></msup></mrow><annotation encoding="application/x-tex">\mathrm{RPD} = 100\,(C_{\max}- C^*)/C^*</annotation></semantics></math>. O código, as instâncias e os resultados brutos estão disponíveis em <a href="https://github.com/Otavio-Novais/rcpsp-baterias" class="uri">https://github.com/Otavio-Novais/rcpsp-baterias</a>.</p>
+<p>O AGL foi executado 10 vezes por instância com 50.000 cronogramas, contados da mesma forma. GA, BRKGA e RKO foram executados também nas 480 instâncias do J60, com o mesmo orçamento e 10 execuções por instância; nas 71 sem ótimo provado pelo CP-SAT em 20 s, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math> é a melhor solução conhecida, entre a do CP-SAT e as das metaheurísticas.</p>
+<h3 data-number="5.2" id="sec:res-exato"><span class="header-section-number">5.2</span> Resultados do método exato</h3>
+<p>A Tabela <a href="#tab:exato" data-reference-type="ref" data-reference="tab:exato">2</a> apresenta os resultados do Gurobi. Com as janelas, os modelos têm entre 482 e 2.290 variáveis binárias no J30 (contra cerca de 5.000 com o horizonte do arquivo) e entre 2.673 e 4.872 no J60.</p>
+<div id="tab:exato">
+<div class="tabela"><table>
+<caption><span class="rotulo">Tabela 2.</span> Resultados do modelo tempo-indexado no Gurobi (limite de 600 s por instância).</caption>
+<thead>
+<tr>
+<th style="text-align: left;">Instância</th>
+<th style="text-align: right;">NC</th>
+<th style="text-align: right;">RF</th>
+<th style="text-align: right;">RS</th>
+<th style="text-align: right;">Var.</th>
+<th style="text-align: right;">Restr.</th>
+<th style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math></th>
+<th style="text-align: right;">LP</th>
+<th style="text-align: right;">LB</th>
+<th style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math></th>
+<th style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math></th>
+<th style="text-align: right;">Gap (%)</th>
+<th style="text-align: right;">Tempo (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">j301_1</td>
+<td style="text-align: right;">1,5</td>
+<td style="text-align: right;">0,25</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">482</td>
+<td style="text-align: right;">910</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">38,8</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;"><strong>43</strong></td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">0,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j309_2</td>
+<td style="text-align: right;">1,5</td>
+<td style="text-align: right;">0,75</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">1.879</td>
+<td style="text-align: right;">3.269</td>
+<td style="text-align: right;">98</td>
+<td style="text-align: right;">63,0</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">286,5</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3013_1</td>
+<td style="text-align: right;">1,5</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">1.061</td>
+<td style="text-align: right;">1.865</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">48,3</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;">59<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">10,17</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3025_4</td>
+<td style="text-align: right;">1,8</td>
+<td style="text-align: right;">0,75</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">1.515</td>
+<td style="text-align: right;">3.196</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">55,3</td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;"><strong>81</strong></td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">242,8</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3029_8</td>
+<td style="text-align: right;">1,8</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">1.454</td>
+<td style="text-align: right;">3.043</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">66,5</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">81<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">11,11</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3037_7</td>
+<td style="text-align: right;">2,1</td>
+<td style="text-align: right;">0,50</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">1.603</td>
+<td style="text-align: right;">3.947</td>
+<td style="text-align: right;">98</td>
+<td style="text-align: right;">58,3</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">40,9</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3041_10</td>
+<td style="text-align: right;">2,1</td>
+<td style="text-align: right;">0,75</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">1.740</td>
+<td style="text-align: right;">4.253</td>
+<td style="text-align: right;">106</td>
+<td style="text-align: right;">69,4</td>
+<td style="text-align: right;">99</td>
+<td style="text-align: right;"><strong>99</strong></td>
+<td style="text-align: right;">99</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">165,7</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3045_6</td>
+<td style="text-align: right;">2,1</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">2.290</td>
+<td style="text-align: right;">5.571</td>
+<td style="text-align: right;">133</td>
+<td style="text-align: right;">89,1</td>
+<td style="text-align: right;">124</td>
+<td style="text-align: right;"><strong>129</strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">129</td>
+<td style="text-align: right;">3,88</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3014_2</td>
+<td style="text-align: right;">1,5</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">0,5</td>
+<td style="text-align: right;">599</td>
+<td style="text-align: right;">1.126</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">46,8</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;"><strong>53</strong></td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">51,0</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3030_2</td>
+<td style="text-align: right;">1,8</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">0,5</td>
+<td style="text-align: right;">663</td>
+<td style="text-align: right;">1.496</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">65,0</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;"><strong>68</strong></td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">0,00</td>
+<td style="text-align: right;">6,0</td>
+</tr>
+<tr>
+<td style="text-align: left;">j605_4</td>
+<td style="text-align: right;">1,5</td>
+<td style="text-align: right;">0,50</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">2.700</td>
+<td style="text-align: right;">4.355</td>
+<td style="text-align: right;">83</td>
+<td style="text-align: right;">58,3</td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">77<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">14,29</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j609_4</td>
+<td style="text-align: right;">1,5</td>
+<td style="text-align: right;">0,75</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">2.821</td>
+<td style="text-align: right;">4.661</td>
+<td style="text-align: right;">94</td>
+<td style="text-align: right;">72,9</td>
+<td style="text-align: right;">83</td>
+<td style="text-align: right;">92<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">87</td>
+<td style="text-align: right;">9,78</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j6021_4</td>
+<td style="text-align: right;">1,8</td>
+<td style="text-align: right;">0,50</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">3.344</td>
+<td style="text-align: right;">6.436</td>
+<td style="text-align: right;">109</td>
+<td style="text-align: right;">73,0</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">96<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">6,25</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j6037_2</td>
+<td style="text-align: right;">2,1</td>
+<td style="text-align: right;">0,50</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">2.673</td>
+<td style="text-align: right;">6.176</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">72,3</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">96<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">8,33</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">j6041_7</td>
+<td style="text-align: right;">2,1</td>
+<td style="text-align: right;">0,75</td>
+<td style="text-align: right;">0,2</td>
+<td style="text-align: right;">4.872</td>
+<td style="text-align: right;">11.085</td>
+<td style="text-align: right;">152</td>
+<td style="text-align: right;">109,2</td>
+<td style="text-align: right;">124</td>
+<td style="text-align: right;">147<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">132</td>
+<td style="text-align: right;">15,65</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Média J30</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2,52</td>
+<td style="text-align: right;">259,3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Média J60</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">10,86</td>
+<td style="text-align: right;">600,1</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Var./Restr.: variáveis binárias e restrições. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>: horizonte heurístico. LP: relaxação linear. LB: melhor limitante inferior. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math>: melhor solução inteira (em negrito quando igual a <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math>). Gap <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">B</mi></mrow><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub></mrow><annotation encoding="application/x-tex">= 100\,(C_{\max}- \mathrm{LB})/C_{\max}</annotation></semantics></math>. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math>: limite de tempo atingido, sem prova de otimalidade.</p>
+<p>No J30, o Gurobi provou a otimalidade em 7 das 10 instâncias, com tempos entre 0,1 s e 286,5 s (mediana de 51 s). Nas outras três, o limite de tempo foi atingido, mas as soluções permanecem boas: <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math> coincide com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math> em 8 das 10 instâncias e fica uma unidade acima do ótimo em j3013_1 e j3029_8. Em j3045_6, o solver encontrou o ótimo (129), mas o limitante inferior parou em 124. O RPD médio é de 0,30% e o gap médio, de 2,52% (8,39% nas três instâncias não resolvidas).</p>
+<p>As três instâncias J30 não resolvidas são as dos grupos com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>F</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">RF = 1{,}0</annotation></semantics></math> e <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}2</annotation></semantics></math>: todas as atividades usam os quatro recursos, que são escassos. A relaxação linear fica, em média, 22% abaixo do ótimo, como mostra a Figura <a href="#fig:gap" data-reference-type="ref" data-reference="fig:gap">1</a>, o que obriga o solver a enumerar muitos nós. Esse afastamento, porém, não explica sozinho a dificuldade: j3037_7, com a relaxação mais fraca (37% abaixo do ótimo), foi resolvida em 41 s, enquanto j3013_1, com afastamento de 17%, não foi. Isso sugere que o fator de recurso pesa mais que a fraqueza da relaxação.</p>
+<figure id="fig:gap" data-latex-placement="!tb">
+<img src="artigo/fig4_gap_gurobi_compacta.svg" />
+<figcaption><span class="rotulo">Figura 1.</span> Relaxação linear, limitante inferior e melhor solução do Gurobi, como desvio percentual em relação ao ótimo.</figcaption>
+</figure>
+<p>No J60, nenhuma instância foi resolvida em 600 s. O gap médio é de 10,86%, e as soluções ficam, em média, 5,23% acima do ótimo (até 11,4% em j6041_7: 147 contra 132). O horizonte heurístico <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math> fica, em média, 7% acima do ótimo no J30 e 12% no J60, e o solver melhorou a solução inicial em todas as 15 instâncias (de 2 a 13 unidades de tempo). Portanto, as janelas reduzem o modelo sem eliminar o ótimo, e o método exato agrega valor sobre a heurística construtiva.</p>
+<h3 data-number="5.3" id="sec:res-rko"><span class="header-section-number">5.3</span> Método exato <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> RKO</h3>
+<p>A Tabela <a href="#tab:exato-rko" data-reference-type="ref" data-reference="tab:exato-rko">3</a> compara o Gurobi e o RKO nas mesmas instâncias, e a Figura <a href="#fig:instancias" data-reference-type="ref" data-reference="fig:instancias">2</a> mostra o RPD por instância.</p>
+<div id="tab:exato-rko">
+<div class="tabela"><table>
+<caption><span class="rotulo">Tabela 3.</span> Gurobi e RKO nas mesmas instâncias. RKO: melhor e médio <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math> em 10 execuções e tempo médio por execução.</caption>
+<tbody>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: right;"></td>
+<td colspan="2" style="text-align: center;">Gurobi (600 s)</td>
+<td colspan="3" style="text-align: center;">RKO, tempo (10 s / 30 s)</td>
+<td colspan="3" style="text-align: center;">RKO, 50.000 cronogramas</td>
+</tr>
+<tr>
+<td style="text-align: left;">Instância</td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math></td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math></td>
+<td style="text-align: right;">Tempo (s)</td>
+<td style="text-align: right;">Melhor</td>
+<td style="text-align: right;">Médio</td>
+<td style="text-align: right;">Tempo (s)</td>
+<td style="text-align: right;">Melhor</td>
+<td style="text-align: right;">Médio</td>
+<td style="text-align: right;">Tempo (s)</td>
+</tr>
+<tr>
+<td style="text-align: left;">j301_1</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;"><strong>43</strong></td>
+<td style="text-align: right;">0,1</td>
+<td style="text-align: right;"><strong>43</strong></td>
+<td style="text-align: right;">43,0</td>
+<td style="text-align: right;">0,10</td>
+<td style="text-align: right;"><strong>43</strong></td>
+<td style="text-align: right;">43,0</td>
+<td style="text-align: right;">0,09</td>
+</tr>
+<tr>
+<td style="text-align: left;">j309_2</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">286,5</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">92,0</td>
+<td style="text-align: right;">0,12</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">92,0</td>
+<td style="text-align: right;">0,11</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3013_1</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">59<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;"><strong>58</strong></td>
+<td style="text-align: right;">58,3</td>
+<td style="text-align: right;">5,70</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">60,0</td>
+<td style="text-align: right;">0,28</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3025_4</td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;"><strong>81</strong></td>
+<td style="text-align: right;">242,8</td>
+<td style="text-align: right;"><strong>81</strong></td>
+<td style="text-align: right;">81,8</td>
+<td style="text-align: right;">8,98</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">82,0</td>
+<td style="text-align: right;">0,26</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3029_8</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">81<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;">81,0</td>
+<td style="text-align: right;">10,20</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">82,0</td>
+<td style="text-align: right;">0,33</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3037_7</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">40,9</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">92,0</td>
+<td style="text-align: right;">0,11</td>
+<td style="text-align: right;"><strong>92</strong></td>
+<td style="text-align: right;">92,0</td>
+<td style="text-align: right;">0,10</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3041_10</td>
+<td style="text-align: right;">99</td>
+<td style="text-align: right;"><strong>99</strong></td>
+<td style="text-align: right;">165,7</td>
+<td style="text-align: right;"><strong>99</strong></td>
+<td style="text-align: right;">99,0</td>
+<td style="text-align: right;">0,14</td>
+<td style="text-align: right;"><strong>99</strong></td>
+<td style="text-align: right;">99,0</td>
+<td style="text-align: right;">0,12</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3045_6</td>
+<td style="text-align: right;">129</td>
+<td style="text-align: right;"><strong>129</strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;"><strong>129</strong></td>
+<td style="text-align: right;">129,0</td>
+<td style="text-align: right;">0,15</td>
+<td style="text-align: right;"><strong>129</strong></td>
+<td style="text-align: right;">129,0</td>
+<td style="text-align: right;">0,13</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3014_2</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;"><strong>53</strong></td>
+<td style="text-align: right;">51,0</td>
+<td style="text-align: right;"><strong>53</strong></td>
+<td style="text-align: right;">53,0</td>
+<td style="text-align: right;">0,12</td>
+<td style="text-align: right;"><strong>53</strong></td>
+<td style="text-align: right;">53,0</td>
+<td style="text-align: right;">0,11</td>
+</tr>
+<tr>
+<td style="text-align: left;">j3030_2</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;"><strong>68</strong></td>
+<td style="text-align: right;">6,0</td>
+<td style="text-align: right;"><strong>68</strong></td>
+<td style="text-align: right;">68,0</td>
+<td style="text-align: right;">0,57</td>
+<td style="text-align: right;"><strong>68</strong></td>
+<td style="text-align: right;">68,4</td>
+<td style="text-align: right;">0,21</td>
+</tr>
+<tr>
+<td style="text-align: left;">j605_4</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">77<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;"><strong>72</strong></td>
+<td style="text-align: right;">72,5</td>
+<td style="text-align: right;">22,43</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">74,4</td>
+<td style="text-align: right;">0,84</td>
+</tr>
+<tr>
+<td style="text-align: left;">j609_4</td>
+<td style="text-align: right;">87</td>
+<td style="text-align: right;">92<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">88,5</td>
+<td style="text-align: right;">30,80</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">91,0</td>
+<td style="text-align: right;">0,94</td>
+</tr>
+<tr>
+<td style="text-align: left;">j6021_4</td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">96<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;"><strong>95</strong></td>
+<td style="text-align: right;">95,0</td>
+<td style="text-align: right;">3,71</td>
+<td style="text-align: right;">98</td>
+<td style="text-align: right;">99,0</td>
+<td style="text-align: right;">0,74</td>
+</tr>
+<tr>
+<td style="text-align: left;">j6037_2</td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">96<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">96,0</td>
+<td style="text-align: right;">30,60</td>
+<td style="text-align: right;">97</td>
+<td style="text-align: right;">97,0</td>
+<td style="text-align: right;">0,69</td>
+</tr>
+<tr>
+<td style="text-align: left;">j6041_7</td>
+<td style="text-align: right;">132</td>
+<td style="text-align: right;">147<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math></td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;">134</td>
+<td style="text-align: right;">134,0</td>
+<td style="text-align: right;">30,71</td>
+<td style="text-align: right;">137</td>
+<td style="text-align: right;">138,5</td>
+<td style="text-align: right;">0,84</td>
+</tr>
+<tr>
+<td style="text-align: left;">RPD / tempo J30</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0,30%</td>
+<td style="text-align: right;">259,3</td>
+<td style="text-align: right;">0,12%</td>
+<td style="text-align: right;">0,28%</td>
+<td style="text-align: right;">2,62</td>
+<td style="text-align: right;">0,72%</td>
+<td style="text-align: right;">0,78%</td>
+<td style="text-align: right;">0,17</td>
+</tr>
+<tr>
+<td style="text-align: left;">RPD / tempo J60</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">5,23%</td>
+<td style="text-align: right;">600,1</td>
+<td style="text-align: right;">0,74%</td>
+<td style="text-align: right;">1,00%</td>
+<td style="text-align: right;">23,65</td>
+<td style="text-align: right;">2,78%</td>
+<td style="text-align: right;">3,83%</td>
+<td style="text-align: right;">0,81</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Em negrito: igual ao ótimo <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mo>*</mo></msup><annotation encoding="application/x-tex">C^*</annotation></semantics></math>. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>†</mo></msup><annotation encoding="application/x-tex">^{\dagger}</annotation></semantics></math>: limite de tempo atingido, sem prova de otimalidade. Últimas linhas: RPD médio de cada coluna de <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">C_{\max}</annotation></semantics></math> e tempo médio, por conjunto.</p>
+<figure id="fig:instancias" data-latex-placement="!tb">
+<img src="artigo/fig1_exato_rko_compacta.svg" />
+<figcaption><span class="rotulo">Figura 2.</span> RPD por instância: Gurobi e RKO com os dois critérios de parada.</figcaption>
+</figure>
+<p><strong>J30.</strong> Os dois métodos chegam à mesma qualidade, mas o RKO é muito mais rápido: RPD médio de 0,28% em 2,6 s por execução, contra 0,30% do Gurobi em 259 s. Em j3013_1, o RKO atingiu o ótimo (58) em 7 das 10 execuções, enquanto o Gurobi terminou em 59. Em j3025_4 ocorre o inverso: o Gurobi prova o ótimo (81), e o RKO o atinge em apenas 2 das 10 execuções. A vantagem do método exato é a prova de otimalidade, obtida em 7 das 10 instâncias; além disso, o tempo do Gurobi inclui essa prova, enquanto o RKO depende de um ótimo conhecido para parar antes do limite. Sem essa informação, ele usaria os 10 s, e a vantagem cairia de cerca de 100 para 25 vezes.</p>
+<p><strong>J60.</strong> Com 30 s, o RKO obteve RPD médio de 1,00%, contra 5,23% do Gurobi em 600 s. O RKO é igual ou melhor que o Gurobi nas cinco instâncias e atinge o ótimo em j605_4 e j6021_4. Mesmo limitado a 50.000 cronogramas, o que leva menos de 1 s, o RKO supera o Gurobi em 3 das 5 instâncias, com RPD médio de 3,83%. A Figura <a href="#fig:tempo" data-reference-type="ref" data-reference="fig:tempo">3</a> resume a relação entre qualidade e tempo: a vantagem do método aproximado cresce com o tamanho da instância.</p>
+<figure id="fig:tempo" data-latex-placement="!tb">
+<img src="artigo/fig2_qualidade_tempo.svg" />
+<figcaption><span class="rotulo">Figura 3.</span> Qualidade e tempo médios por conjunto de instâncias.</figcaption>
+</figure>
+<h3 data-number="5.4" id="sec:res-busca"><span class="header-section-number">5.4</span> Estratégia de busca e decodificador</h3>
+<p>Para separar o efeito da estratégia de busca do efeito do decodificador, o GA e o BRKGA do próprio <em>framework</em> foram executados isoladamente, com o mesmo decodificador, o mesmo número de <em>threads</em> e os mesmos critérios de parada do RKO, com e sem o FBI (o GA, portanto, usa chaves aleatórias). As diferenças foram avaliadas com testes não paramétricos <span class="citation" data-cites="derrac2011">(<a href="#ref-derrac2011" role="doc-biblioref">Derrac et al. 2011</a>)</span>: Friedman entre os três métodos, com as 15 instâncias como blocos; Wilcoxon pareado com correção de Holm para os pares; e Mann-Whitney, sobre todas as execuções, para o efeito do FBI. A Tabela <a href="#tab:busca" data-reference-type="ref" data-reference="tab:busca">4</a> apresenta os resultados.</p>
+<div id="tab:busca">
+<div class="tabela"><table>
+<caption><span class="rotulo">Tabela 4.</span> RPD médio (%) de GA, BRKGA e RKO, 10 execuções por instância; <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>: teste de Friedman nas 15 instâncias.</caption>
+<tbody>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td colspan="3" style="text-align: center;">J30</td>
+<td colspan="3" style="text-align: center;">J60</td>
+<td colspan="4" style="text-align: center;">Todas</td>
+</tr>
+<tr>
+<td style="text-align: left;">Critério de parada</td>
+<td style="text-align: left;">Decodificador</td>
+<td style="text-align: right;">GA</td>
+<td style="text-align: right;">BRKGA</td>
+<td style="text-align: right;">RKO</td>
+<td style="text-align: right;">GA</td>
+<td style="text-align: right;">BRKGA</td>
+<td style="text-align: right;">RKO</td>
+<td style="text-align: right;">GA</td>
+<td style="text-align: right;">BRKGA</td>
+<td style="text-align: right;">RKO</td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+</tr>
+<tr>
+<td style="text-align: left;">Tempo (10 s / 30 s)</td>
+<td style="text-align: left;">SSGS + FBI</td>
+<td style="text-align: right;">0,29</td>
+<td style="text-align: right;">0,24</td>
+<td style="text-align: right;">0,28</td>
+<td style="text-align: right;">0,92</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">1,00</td>
+<td style="text-align: right;">0,50</td>
+<td style="text-align: right;">0,49</td>
+<td style="text-align: right;">0,52</td>
+<td style="text-align: right;">0,81</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Só SSGS</td>
+<td style="text-align: right;">0,43</td>
+<td style="text-align: right;">0,51</td>
+<td style="text-align: right;">0,38</td>
+<td style="text-align: right;">2,00</td>
+<td style="text-align: right;">2,07</td>
+<td style="text-align: right;">1,69</td>
+<td style="text-align: right;">0,95</td>
+<td style="text-align: right;">1,03</td>
+<td style="text-align: right;">0,82</td>
+<td style="text-align: right;">0,12</td>
+</tr>
+<tr>
+<td style="text-align: left;">50.000 cronogramas</td>
+<td style="text-align: left;">SSGS + FBI</td>
+<td style="text-align: right;">0,74</td>
+<td style="text-align: right;">0,66</td>
+<td style="text-align: right;">0,78</td>
+<td style="text-align: right;">3,63</td>
+<td style="text-align: right;">4,10</td>
+<td style="text-align: right;">3,83</td>
+<td style="text-align: right;">1,71</td>
+<td style="text-align: right;">1,81</td>
+<td style="text-align: right;">1,80</td>
+<td style="text-align: right;">0,27</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Só SSGS</td>
+<td style="text-align: right;">1,85</td>
+<td style="text-align: right;">2,07</td>
+<td style="text-align: right;">1,84</td>
+<td style="text-align: right;">9,09</td>
+<td style="text-align: right;">10,39</td>
+<td style="text-align: right;">9,59</td>
+<td style="text-align: right;">4,26</td>
+<td style="text-align: right;">4,84</td>
+<td style="text-align: right;">4,43</td>
+<td style="text-align: right;">0,04</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Com o FBI, os três métodos são estatisticamente equivalentes nos dois critérios de parada (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>81</mn></mrow><annotation encoding="application/x-tex">p = 0{,}81</annotation></semantics></math> e <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>27</mn></mrow><annotation encoding="application/x-tex">p = 0{,}27</annotation></semantics></math>). A única diferença significativa aparece sem o FBI e com orçamento fixo (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>04</mn></mrow><annotation encoding="application/x-tex">p = 0{,}04</annotation></semantics></math>): o GA supera o BRKGA (Wilcoxon com correção de Holm, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>02</mn></mrow><annotation encoding="application/x-tex">p = 0{,}02</annotation></semantics></math>). Provavelmente, com a população padrão de 987 indivíduos e o orçamento dividido entre as cópias, o BRKGA executa só 3 a 4 gerações, contra 8 a 11 do GA; sem calibração, isso não indica que uma estratégia seja superior.</p>
+<p>O fator de maior efeito é o decodificador. Com orçamento fixo, o FBI reduz o RPD médio de 1,8–2,1% para 0,7–0,8% no J30 e de 9,1–10,4% para 3,6–4,1% no J60 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo><mn>001</mn></mrow><annotation encoding="application/x-tex">p &lt; 0{,}001</annotation></semantics></math> nos três métodos), mas parte desse ganho vem das passagens extras do SSGS que o FBI executa dentro do mesmo orçamento. Com parada por tempo, que não tem esse viés, o ganho se mantém no J60 (de 1,7–2,1% para 0,9–1,0%, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo><mn>01</mn></mrow><annotation encoding="application/x-tex">p &lt; 0{,}01</annotation></semantics></math> nos três métodos), embora o decodificador com FBI avalie cerca de cinco vezes menos cronogramas por segundo; no J30, a diferença só é significativa para o BRKGA. Com a mesma representação, portanto, o ganho veio da justificação, não da estratégia de busca.</p>
+<h3 data-number="5.5" id="sec:res-agl"><span class="header-section-number">5.5</span> Lista de atividades <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> chaves aleatórias</h3>
+<div id="tab:agl">
+<div class="tabela"><table>
+<caption><span class="rotulo">Tabela 5.</span> RPD médio (%) com 50.000 cronogramas, 10 execuções por instância; <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>: teste de Friedman com os quatro métodos nas 15 instâncias.</caption>
+<tbody>
+<tr>
+<td style="text-align: left;"></td>
+<td colspan="4" style="text-align: center;">J30</td>
+<td colspan="4" style="text-align: center;">J60</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Decodificador</td>
+<td style="text-align: right;">GA</td>
+<td style="text-align: right;">BRKGA</td>
+<td style="text-align: right;">RKO</td>
+<td style="text-align: right;">AGL</td>
+<td style="text-align: right;">GA</td>
+<td style="text-align: right;">BRKGA</td>
+<td style="text-align: right;">RKO</td>
+<td style="text-align: right;">AGL</td>
+<td style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+</tr>
+<tr>
+<td style="text-align: left;">SSGS + FBI</td>
+<td style="text-align: right;">0,74</td>
+<td style="text-align: right;">0,66</td>
+<td style="text-align: right;">0,78</td>
+<td style="text-align: right;"><strong>0,29</strong></td>
+<td style="text-align: right;">3,63</td>
+<td style="text-align: right;">4,10</td>
+<td style="text-align: right;">3,83</td>
+<td style="text-align: right;"><strong>2,25</strong></td>
+<td style="text-align: right;">0,007</td>
+</tr>
+<tr>
+<td style="text-align: left;">Só SSGS</td>
+<td style="text-align: right;">1,85</td>
+<td style="text-align: right;">2,07</td>
+<td style="text-align: right;">1,84</td>
+<td style="text-align: right;"><strong>0,50</strong></td>
+<td style="text-align: right;">9,09</td>
+<td style="text-align: right;">10,39</td>
+<td style="text-align: right;">9,59</td>
+<td style="text-align: right;"><strong>3,55</strong></td>
+<td style="text-align: right;">0,001</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>Com o mesmo orçamento (Tabela <a href="#tab:agl" data-reference-type="ref" data-reference="tab:agl">5</a>), o AGL com FBI obtém 0,29% no J30 e 2,25% no J60, contra 0,66–0,78% e 3,63–4,10% dos demais, e atinge o ótimo em 79 das 100 execuções do J30, contra 65 a 70. Nos pares, com correção de Holm, o AGL difere dos três sem FBI (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>≤</mo><mn>0</mn><mo>,</mo><mn>024</mn></mrow><annotation encoding="application/x-tex">p \le 0{,}024</annotation></semantics></math>); com FBI, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> fica entre 0,056 e 0,066, sem significância ao nível de 5%. Mesmo sem FBI, o AGL (3,55% no J60) tem desvio médio menor que os três métodos com FBI, o que é compatível com <span class="citation" data-cites="hartmann1998">(<a href="#ref-hartmann1998" role="doc-biblioref">Hartmann 1998</a>)</span>. A comparação, porém, favorece o AGL em três pontos: só ele foi calibrado, sua população inicial inclui listas geradas por regras de prioridade, e ele não gasta orçamento com o conjunto de elite, que consome 22% (J30) e 43% (J60) do orçamento dos métodos de chaves aleatórias. A comparação também vale só por cronogramas: o AGL em Python avalia cerca de 270 por segundo com FBI, contra 90 mil do RKO em C++.</p>
+<h3 data-number="5.6" id="sec:res-j60"><span class="header-section-number">5.6</span> Todas as instâncias do J60</h3>
+<p>Nas 480 instâncias do J60, o RPD médio com FBI foi de 0,57% (GA), 0,60% (RKO) e 0,62% (BRKGA), e sem FBI, de 2,07% a 2,37% (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo><mn>001</mn></mrow><annotation encoding="application/x-tex">p &lt; 0{,}001</annotation></semantics></math>). A diferença entre métodos é significativa (Friedman, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo><mn>001</mn></mrow><annotation encoding="application/x-tex">p &lt; 0{,}001</annotation></semantics></math>), mas de só 0,05 ponto percentual. Com FBI, o RPD é de cerca de 2% com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}2</annotation></semantics></math> e 0,3% com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">RS = 0{,}5</annotation></semantics></math>, e todas as execuções com <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>S</mi><mo>≥</mo><mn>0</mn><mo>,</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">RS \ge 0{,}7</annotation></semantics></math> atingem o ótimo; em 7 instâncias, as metaheurísticas superaram o CP-SAT. Pela medida de <span class="citation" data-cites="kolisch2006">(<a href="#ref-kolisch2006" role="doc-biblioref">Kolisch e Hartmann 2006</a>)</span> para o J60, o desvio em relação ao caminho crítico é de 11,7–11,8%.</p>
+<h2 data-number="6" id="sec:conclusao"><span class="header-section-number">6</span> Conclusões</h2>
+<p>Este trabalho tratou a produção de um lote de baterias como um RCPSP e comparou um modelo tempo-indexado com o RKO. Com 30 atividades, o modelo exato entrega soluções ótimas ou a uma unidade do ótimo e prova a otimalidade em 7 de 10 casos, em minutos; o RKO chega à mesma qualidade em segundos. Com 60 atividades, o solver não prova nenhum ótimo em 600 s e fica, em média, a 5,2% do ótimo, enquanto o RKO fica a 1,0% em 30 s. Com chaves aleatórias, GA, BRKGA e RKO são equivalentes quando usam o FBI, e o FBI reduz o desvio em mais da metade sob orçamento fixo, também nas 480 instâncias do J60. O AGL obteve os menores desvios, mas sem significância com FBI e numa comparação que o favorece.</p>
+<p>Limitações: as instâncias são genéricas e não descrevem uma fábrica real; o conjunto do método exato é pequeno (15 instâncias); o orçamento conta chamadas ao decodificador, e não passagens do SSGS; só o AGL teve os parâmetros calibrados, e sua implementação em Python impede a comparação por tempo; e os tempos referem-se a uma única máquina, com o RKO interrompido ao atingir o ótimo conhecido. Como trabalhos futuros, pretende-se construir instâncias a partir de dados de uma linha de produção de baterias, incluindo múltiplos lotes e os longos tempos de formação e envelhecimento; calibrar o RKO; implementar o AGL em C++, para compará-lo também em tempo; ampliar os experimentos para o J120; e usar os limitantes do modelo exato em conjunto com as soluções da metaheurística.</p>
+<h2 class="unnumbered" id="referências">Referências</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-artigues2008" class="csl-entry" role="listitem">
+Artigues, C., S. Demassey, e E. Néron. 2008. <em>Resource-Constrained Project Scheduling: Models, Algorithms, Extensions and Applications</em>. ISTE/Wiley.
+</div>
+<div id="ref-bean1994" class="csl-entry" role="listitem">
+Bean, J. C. 1994. <span>“Genetic algorithms and random keys for sequencing and optimization”</span>. <em>ORSA Journal on Computing</em> 6 (2): 154–60.
+</div>
+<div id="ref-blazewicz1983" class="csl-entry" role="listitem">
+Blazewicz, J., J. K. Lenstra, e A. H. G. Rinnooy Kan. 1983. <span>“Scheduling subject to resource constraints: classification and complexity”</span>. <em>Discrete Applied Mathematics</em> 5 (1): 11–24.
+</div>
+<div id="ref-brucker1999" class="csl-entry" role="listitem">
+Brucker, P., A. Drexl, R. Möhring, K. Neumann, e E. Pesch. 1999. <span>“Resource-constrained project scheduling: notation, classification, models, and methods”</span>. <em>European Journal of Operational Research</em> 112 (1): 3–41.
+</div>
+<div id="ref-chaves2025" class="csl-entry" role="listitem">
+Chaves, A. A., M. G. C. Resende, M. J. A. Schuetz, et al. 2025. <span>“A random-key optimizer for combinatorial optimization”</span>. <em>Journal of Heuristics</em> 31 (4): 32.
+</div>
+<div id="ref-christofides1987" class="csl-entry" role="listitem">
+Christofides, N., R. Alvarez-Valdés, e J. M. Tamarit. 1987. <span>“Project scheduling with resource constraints: a branch and bound approach”</span>. <em>European Journal of Operational Research</em> 29 (3): 262–73.
+</div>
+<div id="ref-derrac2011" class="csl-entry" role="listitem">
+Derrac, J., S. García, D. Molina, e F. Herrera. 2011. <span>“A practical tutorial on the use of nonparametric statistical tests as a methodology for comparing evolutionary and swarm intelligence algorithms”</span>. <em>Swarm and Evolutionary Computation</em> 1 (1): 3–18.
+</div>
+<div id="ref-fourer2003" class="csl-entry" role="listitem">
+Fourer, R., D. M. Gay, e B. W. Kernighan. 2003. <em><span>AMPL</span>: A Modeling Language for Mathematical Programming</em>. 2º ed. Duxbury Press/Brooks/Cole.
+</div>
+<div id="ref-goncalves2011brkga" class="csl-entry" role="listitem">
+Gonçalves, J. F., e M. G. C. Resende. 2011. <span>“Biased random-key genetic algorithms for combinatorial optimization”</span>. <em>Journal of Heuristics</em> 17 (5): 487–525.
+</div>
+<div id="ref-goncalves2011rcpsp" class="csl-entry" role="listitem">
+Gonçalves, J. F., M. G. C. Resende, e J. J. M. Mendes. 2011. <span>“A biased random-key genetic algorithm with forward-backward improvement for the resource constrained project scheduling problem”</span>. <em>Journal of Heuristics</em> 17 (5): 467–86.
+</div>
+<div id="ref-gurobi" class="csl-entry" role="listitem">
+Gurobi Optimization, LLC. 2026. <em>Gurobi Optimizer Reference Manual</em>. <a href="https://www.gurobi.com">https://www.gurobi.com</a>.
+</div>
+<div id="ref-hartmann1998" class="csl-entry" role="listitem">
+Hartmann, S. 1998. <span>“A competitive genetic algorithm for resource-constrained project scheduling”</span>. <em>Naval Research Logistics</em> 45 (7): 733–50.
+</div>
+<div id="ref-hartmann2022" class="csl-entry" role="listitem">
+Hartmann, S., e D. Briskorn. 2022. <span>“An updated survey of variants and extensions of the resource-constrained project scheduling problem”</span>. <em>European Journal of Operational Research</em> 297 (1): 1–14.
+</div>
+<div id="ref-huangfu2018" class="csl-entry" role="listitem">
+Huangfu, Q., e J. A. J. Hall. 2018. <span>“Parallelizing the dual revised simplex method”</span>. <em>Mathematical Programming Computation</em> 10 (1): 119–42.
+</div>
+<div id="ref-kolisch1996" class="csl-entry" role="listitem">
+Kolisch, R. 1996. <span>“Serial and parallel resource-constrained project scheduling methods revisited: theory and computation”</span>. <em>European Journal of Operational Research</em> 90 (2): 320–33.
+</div>
+<div id="ref-kolisch2006" class="csl-entry" role="listitem">
+Kolisch, R., e S. Hartmann. 2006. <span>“Experimental investigation of heuristics for resource-constrained project scheduling: an update”</span>. <em>European Journal of Operational Research</em> 174 (1): 23–37.
+</div>
+<div id="ref-kolisch1997" class="csl-entry" role="listitem">
+Kolisch, R., e A. Sprecher. 1997. <span>“<span>PSPLIB</span> – a project scheduling problem library”</span>. <em>European Journal of Operational Research</em> 96 (1): 205–16.
+</div>
+<div id="ref-kolisch1995" class="csl-entry" role="listitem">
+Kolisch, R., A. Sprecher, e A. Drexl. 1995. <span>“Characterization and generation of a general class of resource-constrained project scheduling problems”</span>. <em>Management Science</em> 41 (10): 1693–703.
+</div>
+<div id="ref-kone2011" class="csl-entry" role="listitem">
+Koné, O., C. Artigues, P. Lopez, e M. Mongeau. 2011. <span>“Event-based <span>MILP</span> models for resource-constrained project scheduling problems”</span>. <em>Computers &amp; Operations Research</em> 38 (1): 3–13.
+</div>
+<div id="ref-kopanos2014" class="csl-entry" role="listitem">
+Kopanos, G. M., T. S. Kyriakidis, e M. C. Georgiadis. 2014. <span>“New continuous-time and discrete-time mathematical formulations for resource-constrained project scheduling problems”</span>. <em>Computers &amp; Chemical Engineering</em> 68: 96–106.
+</div>
+<div id="ref-kwade2018" class="csl-entry" role="listitem">
+Kwade, A., W. Haselrieder, R. Leithoff, A. Modlinger, F. Dietrich, e K. Droeder. 2018. <span>“Current status and challenges for automotive battery production technologies”</span>. <em>Nature Energy</em> 3 (4): 290–300.
+</div>
+<div id="ref-liu2021" class="csl-entry" role="listitem">
+Liu, Y., R. Zhang, J. Wang, e Y. Wang. 2021. <span>“Current and future lithium-ion battery manufacturing”</span>. <em>iScience</em> 24 (4): 102332.
+</div>
+<div id="ref-pellerin2020" class="csl-entry" role="listitem">
+Pellerin, R., N. Perrier, e F. Berthaut. 2020. <span>“A survey of hybrid metaheuristics for the resource-constrained project scheduling problem”</span>. <em>European Journal of Operational Research</em> 280 (2): 395–416.
+</div>
+<div id="ref-ortools" class="csl-entry" role="listitem">
+Perron, L., e V. Furnon. 2024. <em><span>OR-Tools</span></em>. Google. <a href="https://developers.google.com/optimization/">https://developers.google.com/optimization/</a>.
+</div>
+<div id="ref-pritsker1969" class="csl-entry" role="listitem">
+Pritsker, A. A. B., L. J. Watters, e P. M. Wolfe. 1969. <span>“Multiproject scheduling with limited resources: a zero-one programming approach”</span>. <em>Management Science</em> 16 (1): 93–108.
+</div>
+<div id="ref-valls2005" class="csl-entry" role="listitem">
+Valls, V., F. Ballestín, e S. Quintanilla. 2005. <span>“Justification and <span>RCPSP</span>: a technique that pays”</span>. <em>European Journal of Operational Research</em> 165 (2): 375–86.
+</div>
+</div>
+
+</main>
+</body>
+</html>
